@@ -39,6 +39,12 @@
     ],
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6aa80a16-069e-41ee-bd2f-5f793a59a8d4"
+      }
+    },
+    "owner": "devj_07"
   }
 }
