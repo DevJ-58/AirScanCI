@@ -4,11 +4,11 @@ __pycache__/
 .pytest_cache/
 .env
 .env.local
-dev_j_api/dev_j_local.db*
+api/local.db*
 node_modules/
 dist/
 .expo/
-dev_j_mobile/android/
-dev_j_mobile/ios/
+mobile/android/
+mobile/ios/
 *.apk
 .claude/settings.local.json
