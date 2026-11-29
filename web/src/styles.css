@@ -52,6 +52,7 @@ button { font: inherit; cursor: pointer; }
   background: rgba(6, 18, 31, .78); backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px);
   box-shadow: 0 10px 30px -10px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
 .marque { display: flex; align-items: center; gap: 10px; color: #fff; font-family: var(--titre); font-weight: 700; font-size: 18px; letter-spacing: -0.03em; }
+.logo { flex-shrink: 0; display: block; }
 .logo-carre { display: inline-grid; place-items: center; border-radius: 10px; background: var(--vif); color: var(--nuit); flex-shrink: 0; }
 .nav { display: flex; gap: 4px; }
 .nav a { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; color: var(--sur-nuit-doux); font-weight: 500; font-size: 14.5px;

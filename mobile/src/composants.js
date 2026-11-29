@@ -2,11 +2,32 @@ import { LinearGradient } from "expo-linear-gradient";
 import { CloudFog, CloudSun, Leaf, OctagonAlert, TriangleAlert, WifiOff } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Defs, Line, Path, Stop, LinearGradient as SvgGradient, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Stop, LinearGradient as SvgGradient, Text as SvgText } from "react-native-svg";
 import { fmtDate, obtenir } from "./api";
 import { C, CATEGORIES, F, couleurIndice, ombre } from "./theme";
 
-export const ICONES_CAT = { bon: Leaf, moyen: CloudSun, degrade: CloudFog, mauvais: TriangleAlert, tres_mauvais: OctagonAlert };
+/** Logo AirScan : le Plateau d'Abidjan et sa lagune dans une bulle d'air. */
+export function Logo({ taille = 34 }) {
+  return (
+    <Svg width={taille} height={taille} viewBox="0 0 64 64">
+      <Defs><ClipPath id="bulle"><Circle cx="32" cy="32" r="30" /></ClipPath></Defs>
+      <Circle cx="32" cy="32" r="30" fill="#4cc9ff" />
+      <G clipPath="url(#bulle)">
+        <G fill="#06121f">
+          <Rect x="15.5" y="27" width="7" height="21" rx="1" />
+          <Rect x="24.5" y="14" width="8.5" height="34" rx="1" />
+          <Rect x="28" y="8.5" width="1.6" height="6" />
+          <Path d="M34.5 48 L41 26.5 L47.5 48 Z" />
+          <Rect x="48.5" y="33" width="6" height="15" rx="1" />
+        </G>
+        <Path d="M0 46.5c5-3 9 3 14 0s9-3 14 0 9 3 14 0 9-3 14 0 6 2 8 1V64H0Z" fill="#0284c7" />
+        <Path d="M8.5 21.5c3.8-3.4 8 1.6 12.3-0.9" stroke="#ffffff" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      </G>
+    </Svg>
+  );
+}
+
+export const ICONES_CAT ={ bon: Leaf, moyen: CloudSun, degrade: CloudFog, mauvais: TriangleAlert, tres_mauvais: OctagonAlert };
 
 export function useDonnees(chemin, intervalle = 0) {
   const [etat, setEtat] = useState({ donnees: null, erreur: null, chargement: true, horsLigne: false, recu: null });

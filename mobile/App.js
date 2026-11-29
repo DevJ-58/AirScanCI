@@ -4,9 +4,10 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { Activity, Bell, History, House, Map, Settings, Waves } from "lucide-react-native";
+import { Activity, Bell, History, House, Map, Settings } from "lucide-react-native";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Logo } from "./src/composants";
 import { FournisseurPrefs } from "./src/contexte";
 import { EcranAccueil, EcranAlertes, EcranCarte, EcranHistorique, EcranParametres, EcranPrevisions } from "./src/ecrans";
 import { C, F, ombre } from "./src/theme";
@@ -18,9 +19,7 @@ const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C
 function Marque({ clair }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: C.vif, alignItems: "center", justifyContent: "center" }}>
-        <Waves size={18} color={C.nuit} strokeWidth={2.6} />
-      </View>
+      <Logo taille={32} />
       <Text style={{ fontFamily: F.titre, fontSize: 18, color: clair ? "#fff" : C.encre, letterSpacing: -0.5 }}>AirScan</Text>
     </View>
   );

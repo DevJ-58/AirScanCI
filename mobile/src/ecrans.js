@@ -1,11 +1,11 @@
 // Écrans de l'application mobile (Tableau 22), même système visuel que le web.
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, BellOff, BellRing, ChevronRight, Droplets, Factory, HeartPulse, Info, Settings, Sparkles, Star, Thermometer, TriangleAlert, Users, Waves, Wind } from "lucide-react-native";
+import { ArrowRight, BellOff, BellRing, ChevronRight, Droplets, Factory, HeartPulse, Info, Settings, Sparkles, Star, Thermometer, TriangleAlert, Users, Wind } from "lucide-react-native";
 import { useState } from "react";
 import { ImageBackground, Pressable, Switch, Text, useWindowDimensions, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { API_URL, fmt, fmtDate, fmtHeure } from "./api";
-import { Badge, Carte, Ecran, Graphique, ICONES_CAT, JaugeAqi, Puces, Sparkline, TitreSection, s, useDonnees } from "./composants";
+import { Badge, Carte, Ecran, Graphique, ICONES_CAT, JaugeAqi, Logo, Puces, Sparkline, TitreSection, s, useDonnees } from "./composants";
 import { usePrefs } from "./contexte";
 import { C, CATEGORIES, F, PHOTO_HERO, POLLUANTS, couleurIndice, risque } from "./theme";
 
@@ -31,7 +31,7 @@ export function EcranAccueil({ navigation }) {
       <LinearGradient colors={["rgba(6,18,31,0.35)", "rgba(6,18,31,0.25)", "rgba(6,18,31,0.85)", C.nuit]} locations={[0, 0.3, 0.7, 1]} style={{ position: "absolute", inset: 0 }} />
       <View style={{ position: "absolute", top: 44, left: 20, right: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.vif, alignItems: "center", justifyContent: "center" }}><Waves size={19} color={C.nuit} strokeWidth={2.6} /></View>
+          <Logo taille={36} />
           <Text style={{ fontFamily: F.titre, fontSize: 19, color: "#fff", letterSpacing: -0.5 }}>AirScan</Text>
         </View>
         <Pressable onPress={() => navigation.navigate("Réglages")} accessibilityLabel="Réglages" hitSlop={10}

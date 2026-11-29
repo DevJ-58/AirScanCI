@@ -7,10 +7,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#eef7fd",
-    "splash": {
-      "backgroundColor": "#0284c7",
-      "resizeMode": "contain"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ci.airscan.app"
@@ -18,7 +14,7 @@
     "android": {
       "package": "ci.airscan.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0284c7",
+        "backgroundColor": "#06121f",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -35,7 +31,15 @@
         }
       ],
       "expo-font",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#06121f"
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
