@@ -341,7 +341,7 @@ export function EcranParametres() {
       </Carte>
       <Carte>
         <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}><Info size={16} color={C.ciel600} /><Text style={s.h2}>À propos</Text></View>
-        <Text style={s.doux}>AirScan CI · Projet APP, Licence 3 IGL, UIYA (thème 39). Informations indicatives, sans valeur médicale.</Text>
+        <Text style={s.doux}>AirScan CI · La qualité de l'air d'Abidjan, heure par heure. Informations indicatives, sans valeur médicale.</Text>
         <Text style={s.petit}>Serveur : {API_URL}</Text>
       </Carte>
     </Ecran>

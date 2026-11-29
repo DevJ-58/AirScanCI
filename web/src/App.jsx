@@ -7,7 +7,6 @@ import PageAdmin from "./PageAdmin";
 import PagePrevisions from "./PagePrevisions";
 import PageStation from "./PageStation";
 import PageTableauBord from "./PageTableauBord";
-import { CREDIT_PHOTO } from "./theme";
 
 const NAV = [
   { to: "/", label: "Accueil", icone: House, end: true },
@@ -115,9 +114,7 @@ export default function App() {
 
       <footer className="pied">
         <div className="pied-marque"><Logo taille={32} /><b>AirScan CI</b></div>
-        <p>La qualité de l'air d'Abidjan, heure par heure. Informations indicatives, sans valeur médicale. Repères : lignes directrices de l'OMS (2021).</p>
-        <p className="pied-credit">Projet APP · Licence 3 IGL · UIYA · {CREDIT_PHOTO}</p>
-      </footer>
+        <p>La qualité de l'air d'Abidjan, heure par heure. Informations indicatives, sans valeur médicale. Repères : lignes directrices de l'OMS (2021).</p>      </footer>
 
       <nav className="tabbar" aria-label="Navigation mobile">
         {nav.map(({ to, label, icone: I, end }) => (

@@ -28,4 +28,3 @@ export const PALETTE_STATIONS = ["#0284c7", "#f59e0b", "#10b981", "#8b5cf6", "#e
 export const AXE = { stroke: "var(--pale)", fontSize: 12, tickLine: false, axisLine: false };
 
 export const PHOTO_HERO = "https://commons.wikimedia.org/wiki/Special:FilePath/Le_Plateau_depuis_le_Pont_ADO_%E2%80%93_Abidjan.jpg?width=2400";
-export const CREDIT_PHOTO = "Photo : Le Plateau depuis le pont Alassane-Ouattara, Edison McCullen, CC BY 4.0 (Wikimedia Commons)";
