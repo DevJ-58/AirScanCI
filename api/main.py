@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -35,12 +36,26 @@ from service import (horloge, ingerer_mesure, lignes_mesures_vectorisees, modele
                            recharger_modele)
 
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("airscan")
+
+
+def _prechauffer():
+    """Calcule les statistiques du tableau de bord en arrière-plan, pour que la première visite soit rapide."""
+    from db import SessionLocal
+    try:
+        t0 = time.time()
+        with SessionLocal() as s:
+            stats_resume(s)
+        log.info("Statistiques préchauffées en %.1f s", time.time() - t0)
+    except Exception:  # noqa: BLE001
+        log.exception("Préchauffage des statistiques impossible")
 
 
 @asynccontextmanager
 async def cycle_de_vie(_app):
     Base.metadata.create_all(engine)
     modele()
+    threading.Thread(target=_prechauffer, daemon=True).start()
     yield
 
 

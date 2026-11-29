@@ -4,6 +4,7 @@ services:
     name: airscan-api
     runtime: python
     plan: free
+    region: frankfurt   # même zone que la base Supabase (eu-central)
     buildCommand: pip install -r api/requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --app-dir api
     healthCheckPath: /api/v1/
@@ -16,6 +17,8 @@ services:
         generateValue: true
       - key: SERVICE_API_KEY
         sync: false
+      - key: ADMIN_SEQUENCE
+        value: frejus
       - key: CORS_ORIGINS
         value: "*"
 
