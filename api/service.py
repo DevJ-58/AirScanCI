@@ -114,8 +114,7 @@ def evaluer_alertes(session: Session, station: Station, mesure: Mesure, previsio
                 a.active, a.cloturee_le = False, maintenant()
             info = info_categorie(mesure.categorie)
             creees.append(Alerte(station_id=station.id, type="observee", niveau=mesure.categorie, horodatage_mesure=mesure.horodatage,
-                                 valeur=mesure.pm25, message=f"{station.nom} : qualité de l'air « {info['libelle']} » "
-                                 f"(indice {mesure.indice}, PM2,5 {mesure.pm25:.0f} µg/m³). {info['message']}"))
+                                 valeur=mesure.pm25, message=f"{station.nom} : l'air est {info['libelle'].lower()}. {info['message']}"))
     else:
         for a in obs:
             a.active, a.cloturee_le = False, maintenant()
@@ -125,8 +124,8 @@ def evaluer_alertes(session: Session, station: Station, mesure: Mesure, previsio
         if cible.probabilite_pic >= seuil_proba:
             if not pic:
                 creees.append(Alerte(station_id=station.id, type="pic_prevu", niveau="pic", horodatage_mesure=mesure.horodatage,
-                                     valeur=cible.probabilite_pic, message=f"{station.nom} : pic de pollution probable dans les "
-                                     f"{horizon} prochaines heures ({cible.probabilite_pic:.0%}). Personnes sensibles : anticipez."))
+                                     valeur=cible.probabilite_pic, message=f"{station.nom} : un pic de pollution est attendu dans les "
+                                     f"{horizon} prochaines heures. Personnes fragiles : prévoyez de limiter les sorties."))
         else:
             for a in pic:
                 a.active, a.cloturee_le = False, maintenant()

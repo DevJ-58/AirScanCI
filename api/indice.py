@@ -8,11 +8,11 @@ from __future__ import annotations
 
 CATEGORIES = [
     # (code, libellé, couleur, icône, plage d'indice, message sanitaire)
-    ("bon", "Bon", "#2e9d4f", "😊", (0, 50), "Air sain : activités normales en extérieur."),
-    ("moyen", "Moyen", "#e3b505", "🙂", (51, 100), "Acceptable. Les personnes sensibles restent attentives."),
-    ("degrade", "Dégradé", "#ef7d22", "😐", (101, 150), "Limitez les efforts prolongés en extérieur, surtout si vous êtes sensible."),
-    ("mauvais", "Mauvais", "#d63a3a", "😷", (151, 200), "Évitez les efforts intenses en extérieur. Personnes sensibles : restez à l'intérieur."),
-    ("tres_mauvais", "Très mauvais", "#7b3fa0", "⚠️", (201, 300), "Restez à l'intérieur si possible et fermez les fenêtres."),
+    ("bon", "Bon", "#10b981", "😊", (0, 50), "Profitez-en, aucune précaution."),
+    ("moyen", "Correct", "#eab308", "🙂", (51, 100), "Vie normale. Les personnes fragiles restent attentives."),
+    ("degrade", "Peu sain", "#f97316", "😐", (101, 150), "Réduisez les efforts dehors, surtout si vous êtes fragile."),
+    ("mauvais", "Mauvais", "#ef4444", "😷", (151, 200), "Évitez le sport dehors et protégez les enfants."),
+    ("tres_mauvais", "Très mauvais", "#8b5cf6", "⚠️", (201, 300), "Restez à l'intérieur autant que possible, fenêtres fermées."),
 ]
 
 RECOMMANDATIONS = {

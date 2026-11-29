@@ -4,16 +4,18 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
-import { Activity, Bell, History, House, Map, Settings } from "lucide-react-native";
+import { Activity, Bell, House, Lightbulb, Map, Settings, ShieldCheck } from "lucide-react-native";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Logo } from "./src/composants";
 import { FournisseurPrefs } from "./src/contexte";
-import { EcranAccueil, EcranAlertes, EcranCarte, EcranHistorique, EcranParametres, EcranPrevisions } from "./src/ecrans";
+import { EcranAdmin } from "./src/admin";
+import { EcranAccueil, EcranAlertes, EcranBonASavoir, EcranCarte, EcranParametres, EcranPrevisions } from "./src/ecrans";
 import { C, F, ombre } from "./src/theme";
 
 const Onglets = createBottomTabNavigator();
-const ICONES = { Accueil: House, Carte: Map, Historique: History, Prévisions: Activity, Alertes: Bell, Réglages: Settings };
+const ICONES = { Accueil: House, Carte: Map, "Bon à savoir": Lightbulb, Prévisions: Activity, Alertes: Bell, Réglages: Settings, Admin: ShieldCheck };
+const CACHE = { tabBarItemStyle: { display: "none" }, tabBarButton: () => null };
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.fond, primary: C.ciel600 } };
 
 function Marque({ clair }) {
@@ -59,10 +61,11 @@ export default function App() {
           }}>
             <Onglets.Screen name="Accueil" component={EcranAccueil} />
             <Onglets.Screen name="Carte" component={EcranCarte} />
-            <Onglets.Screen name="Historique" component={EcranHistorique} />
             <Onglets.Screen name="Prévisions" component={EcranPrevisions} />
+            <Onglets.Screen name="Bon à savoir" component={EcranBonASavoir} />
             <Onglets.Screen name="Alertes" component={EcranAlertes} />
-            <Onglets.Screen name="Réglages" component={EcranParametres} options={{ tabBarItemStyle: { display: "none" }, tabBarButton: () => null }} />
+            <Onglets.Screen name="Réglages" component={EcranParametres} options={CACHE} />
+            <Onglets.Screen name="Admin" component={EcranAdmin} options={CACHE} />
           </Onglets.Navigator>
         </NavigationContainer>
       </FournisseurPrefs>

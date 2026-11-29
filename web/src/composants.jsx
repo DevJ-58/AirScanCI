@@ -1,7 +1,54 @@
-import { ArrowRight, CloudFog, CloudSun, Leaf, OctagonAlert, TriangleAlert } from "lucide-react";
+import { AppWindow, ArrowRight, Baby, Bike, Check, ChevronDown, CloudFog, CloudSun, Leaf, OctagonAlert, Shield, TriangleAlert, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fmt } from "./api";
-import { CATEGORIES, couleurIndice } from "./theme";
+import { CATEGORIES, CONSEILS, couleurIndice } from "./theme";
+
+/** Échelle simple à 5 crans : on voit tout de suite où l'on se situe. */
+export function Niveau({ code, sombre = false }) {
+  const n = CATEGORIES[code]?.niveau ?? 0;
+  return (
+    <div className={`niveau ${sombre ? "niveau-sombre" : ""}`} aria-label={`Niveau ${n} sur 5`}>
+      <div className="niveau-crans">
+        {Object.entries(CATEGORIES).map(([k, c]) => <i key={k} style={{ background: c.niveau <= n ? c.couleur : undefined }} className={c.niveau === n ? "actif" : ""} />)}
+      </div>
+      <span>{n} sur 5</span>
+    </div>
+  );
+}
+
+const ICONES_CONSEIL = { sport: Bike, enfants: Baby, fenetres: AppWindow, masque: Shield };
+const ETATS = { oui: { icone: Check, cls: "oui" }, prudence: { icone: TriangleAlert, cls: "prudence" }, non: { icone: X, cls: "non" } };
+
+/** Quatre conseils du quotidien : sport, enfants, fenêtres, masque. */
+export function Conseils({ code, sombre = false }) {
+  const c = CONSEILS[code];
+  if (!c) return null;
+  return (
+    <ul className={`conseils-grille ${sombre ? "conseils-sombre" : ""}`}>
+      {Object.entries(c).map(([k, [etat, texte]]) => {
+        const I = ICONES_CONSEIL[k], E = ETATS[etat];
+        const [titre, detail] = texte.split(" : ");
+        return (
+          <li key={k} className={`conseil-${E.cls}`}>
+            <span className="conseil-icone"><I size={20} /></span>
+            <span className="conseil-texte"><b>{titre}</b>{detail}</span>
+            <span className="conseil-etat" aria-hidden="true"><E.icone size={15} strokeWidth={3} /></span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Volet repliable pour les détails techniques (chiffres, graphiques). */
+export function Details({ titre = "Voir les chiffres", children, ouvert = false }) {
+  return (
+    <details className="details" open={ouvert}>
+      <summary><span>{titre}</span><ChevronDown size={18} /></summary>
+      <div className="details-corps">{children}</div>
+    </details>
+  );
+}
 
 const ICONES = { bon: Leaf, moyen: CloudSun, degrade: CloudFog, mauvais: TriangleAlert, tres_mauvais: OctagonAlert };
 

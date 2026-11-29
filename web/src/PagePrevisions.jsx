@@ -1,17 +1,37 @@
 import { TriangleAlert } from "lucide-react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useSearchParams } from "react-router-dom";
-import { fmt, fmtDate, fmtHeure, useApi } from "./api";
-import { Bandeau, BadgeCategorie, Etat, Segments, TooltipGraph } from "./composants";
-import { AXE, risque } from "./theme";
+import { fmtDate, fmtHeure, useApi } from "./api";
+import { Bandeau, Details, Etat, Segments, TooltipGraph } from "./composants";
+import { AXE, CATEGORIES, court, phrasePic } from "./theme";
 
-const court = (n) => n?.replace(" zone industrielle", " ZI");
+const QUAND = [["now", "Maintenant"], [1, "Dans 1 heure"], [6, "Dans 6 heures"], [24, "Demain"]];
+
+function Cellule({ code }) {
+  const c = CATEGORIES[code];
+  return <div className="cellule" style={{ "--cat": c?.couleur, "--fond": c?.fond, "--txt": c?.texte }}>{c?.libelle ?? "—"}</div>;
+}
+
+function LigneQuartier({ station }) {
+  const prev = useApi(`/previsions?station_id=${station.id}`, { intervalle: 10000 });
+  const p = prev.donnees?.previsions || [];
+  const parH = Object.fromEntries(p.map((x) => [x.horizon_h, x]));
+  const p6 = parH[6];
+  const pic = p6 && phrasePic(p6.probabilite_pic, 6);
+  return (
+    <div className="ligne-prev">
+      <div className="lp-nom"><b>{station.nom}</b>{pic && <span className={p6.pic_probable ? "lp-pic" : ""}>{p6.pic_probable && <TriangleAlert size={13} />} {pic}</span>}</div>
+      {QUAND.map(([h]) => <Cellule key={h} code={h === "now" ? station.derniere_mesure?.categorie?.code : parH[h]?.categorie?.code} />)}
+    </div>
+  );
+}
 
 export default function PagePrevisions() {
   const [params, setParams] = useSearchParams();
-  const stations = useApi("/stations");
-  const sid = params.get("station") || String(stations.donnees?.[0]?.id ?? "");
-  const prev = useApi(sid ? `/previsions?station_id=${sid}` : null, { actif: !!sid, intervalle: 5000 });
+  const stations = useApi("/stations", { intervalle: 10000 });
+  const liste = stations.donnees || [];
+  const sid = params.get("station") || String(liste[0]?.id ?? "");
+  const prev = useApi(sid ? `/previsions?station_id=${sid}` : null, { actif: !!sid, intervalle: 10000 });
   const d = prev.donnees;
 
   const points = {};
@@ -23,78 +43,46 @@ export default function PagePrevisions() {
   }
   const courbe = Object.values(points).sort((a, b) => a.t.localeCompare(b.t));
   const fin = courbe[courbe.length - 1]?.t;
-  const picProche = d?.previsions.some((p) => p.pic_probable);
 
   return (
     <>
       <Bandeau surtitre="Prévisions" titre="Et dans les" accent="prochaines heures ?"
-        description="Notre modèle apprend des mesures passées pour estimer les particules fines à venir et le risque d'un pic de pollution.">
-        <Segments sombre label="Station" valeur={sid} onChange={(v) => setParams({ station: v })}
-          options={(stations.donnees || []).map((s) => [String(s.id), court(s.nom)])} />
-      </Bandeau>
+        description="Pour chaque quartier : l'air maintenant, dans une heure, dans six heures et demain. Utile pour choisir le bon moment pour sortir." />
 
-      <Etat chargement={prev.chargement && !d} erreur={!d && prev.erreur}>
-        {d && (
-          <>
-            {picProche && (
-              <section className="alerte-ligne" role="alert">
-                <span className="alerte-icone" style={{ background: "#8b5cf6" }}><TriangleAlert size={18} /></span>
-                <p><b>Pic de pollution probable</b> à {d.station}. Personnes sensibles : prévoyez de limiter les sorties.</p>
-              </section>
-            )}
+      <Etat chargement={stations.chargement && !stations.donnees} erreur={!stations.donnees && stations.erreur}>
+        <section className="bloc">
+          <div className="tableau-prev">
+            <div className="ligne-prev entete-prev"><div />{QUAND.map(([h, l]) => <div key={h}>{l}</div>)}</div>
+            {liste.map((s) => <LigneQuartier key={s.id} station={s} />)}
+          </div>
+          <p className="note">Les prévisions sont calculées par un modèle qui a appris de près de deux ans de mesures. Elles se mettent à jour à chaque nouvelle mesure.</p>
+        </section>
 
-            <section className="trio">
-              {d.previsions.map((p) => {
-                const r = risque(p.probabilite_pic);
-                return (
-                  <article key={p.horizon_h} className={`horizon ${p.pic_probable ? "horizon-pic" : ""}`}>
-                    <div className="horizon-tete"><b>Dans {p.horizon_h} h</b><span>{fmtDate(p.horodatage_cible)}</span></div>
-                    <div className="horizon-valeur">{fmt(p.pm25_prevu, 0)}<small>µg/m³</small></div>
-                    <BadgeCategorie code={p.categorie?.code} />
-                    {r ? (
-                      <div className="risque" style={{ "--r": r.couleur }}>
-                        <span>Risque de pic</span><b><i />{r.mot} · {fmt(p.probabilite_pic * 100, 0)} %</b>
-                      </div>
-                    ) : <div className="risque"><span>Estimation à très court terme</span></div>}
-                  </article>
-                );
-              })}
-            </section>
-
-            <section className="bloc">
+        <Details titre="Voir la courbe détaillée d'un quartier">
+          <Segments label="Quartier" valeur={sid} onChange={(v) => setParams({ station: v })} options={liste.map((s) => [String(s.id), court(s.nom)])} />
+          {d && (
+            <div className="bloc">
               <div className="bloc-tete">
-                <div>
-                  <h3>Mesuré et prévu à {d.station}</h3>
-                  <p>Les 48 dernières heures, puis la prévision jusqu'à demain. Particules fines, en µg/m³.</p>
-                </div>
-                <div className="legende-graph">
-                  <span><i style={{ background: "#0369a1" }} />Mesuré</span>
-                  <span><i style={{ background: "#b6c3d0" }} />Ce que le modèle avait prévu</span>
-                  <span><i className="pointille" />Prévision</span>
-                </div>
+                <div><h3>Particules fines à {d.station}</h3><p>Mesuré sur 48 h (bleu), puis prévu jusqu'à demain (violet). En µg/m³.</p></div>
               </div>
-              <ResponsiveContainer width="100%" height={380}>
+              <ResponsiveContainer width="100%" height={340}>
                 <ComposedChart data={courbe} margin={{ top: 10, right: 4, left: -16, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="g-reel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0369a1" stopOpacity=".24" /><stop offset="1" stopColor="#0369a1" stopOpacity="0" /></linearGradient>
-                  </defs>
+                  <defs><linearGradient id="g-reel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#0369a1" stopOpacity=".24" /><stop offset="1" stopColor="#0369a1" stopOpacity="0" /></linearGradient></defs>
                   <CartesianGrid vertical={false} />
                   {d.base && fin && <ReferenceArea x1={d.base.slice(0, 16)} x2={fin} fill="#8b5cf6" fillOpacity={0.06} />}
                   <XAxis dataKey="t" tickFormatter={fmtHeure} minTickGap={56} {...AXE} />
                   <YAxis {...AXE} width={44} />
-                  <Tooltip content={<TooltipGraph formatLabel={(t) => fmtDate(t)} />} cursor={{ stroke: "var(--pale)", strokeDasharray: "4 4" }} />
-                  <ReferenceLine y={d.seuil_pic_pm25} stroke="#8b5cf6" strokeDasharray="6 5"
-                    label={{ value: "Seuil de pic", fill: "#7c3aed", fontSize: 12, position: "insideTopLeft" }} />
+                  <Tooltip content={<TooltipGraph formatLabel={(t) => fmtDate(t)} />} />
+                  <ReferenceLine y={d.seuil_pic_pm25} stroke="#8b5cf6" strokeDasharray="6 5" label={{ value: "Seuil de pic", fill: "#7c3aed", fontSize: 12, position: "insideTopLeft" }} />
                   <Area dataKey="reel" name="Mesuré" stroke="#0369a1" strokeWidth={2.6} fill="url(#g-reel)" connectNulls dot={false} isAnimationActive={false} />
-                  <Line dataKey="prevu_h1" name="Prévu" stroke="#b6c3d0" strokeWidth={1.6} connectNulls dot={false} isAnimationActive={false} />
-                  <Line dataKey="prevision" name="Prévision" stroke="#8b5cf6" strokeWidth={2.6} strokeDasharray="6 5" connectNulls
-                    dot={{ r: 5, fill: "#8b5cf6", stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />
+                  <Line dataKey="prevu_h1" name="Prévu 1 h avant" stroke="#b6c3d0" strokeWidth={1.6} connectNulls dot={false} isAnimationActive={false} />
+                  <Line dataKey="prevision" name="Prévision" stroke="#8b5cf6" strokeWidth={2.6} strokeDasharray="6 5" connectNulls dot={{ r: 5, fill: "#8b5cf6", stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />
                 </ComposedChart>
               </ResponsiveContainer>
-              <p className="note">La courbe grise montre ce que le modèle avait prévu une heure avant : plus elle colle à la courbe bleue, plus il est fiable.</p>
-            </section>
-          </>
-        )}
+              <p className="note">Courbe grise : ce que le modèle avait prévu une heure avant. Plus elle suit la courbe bleue, plus il est fiable.</p>
+            </div>
+          )}
+        </Details>
       </Etat>
     </>
   );

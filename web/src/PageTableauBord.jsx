@@ -2,8 +2,8 @@ import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmt, fmtDate, fmtJour, urlExport, useApi } from "./api";
-import { Bandeau, BadgeCategorie, Chiffre, Etat, Segments, TooltipGraph } from "./composants";
-import { AXE, PALETTE_STATIONS, POLLUANTS, couleurPm25 } from "./theme";
+import { Bandeau, BadgeCategorie, Chiffre, Details, Etat, Segments, TooltipGraph } from "./composants";
+import { AXE, CATEGORIES, MOIS, PALETTE_STATIONS, POLLUANTS, codePm25, couleurPm25 } from "./theme";
 
 const moisLabel = (m) => { const [a, mo] = m.split("-"); return new Date(Date.UTC(+a, +mo - 1)).toLocaleDateString("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" }); };
 const legende = { iconType: "circle", iconSize: 8, wrapperStyle: { fontSize: 13, paddingTop: 10 } };
@@ -42,21 +42,23 @@ export default function PageTableauBord() {
 
   return (
     <>
-      <Bandeau surtitre="Tendances" titre="Ce que disent" accent="les données"
-        description="Les grandes tendances de la pollution à Abidjan depuis janvier 2025 : quartiers les plus touchés, heures et saisons à risque.">
-        <div className="filtres">
-          <label className="champ">Quartier
-            <select value={station} onChange={(e) => setStation(e.target.value)}>
-              <option value="">Tous</option>
-              {stations.donnees?.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
-            </select>
-          </label>
-          <label className="champ">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} min="2025-01-01" max="2026-09-30" /></label>
-          <label className="champ">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} min="2025-01-01" max="2026-09-30" /></label>
-        </div>
-      </Bandeau>
+      <Bandeau surtitre="Bon à savoir" titre="Quand et où" accent="faire attention ?"
+        description="Ce que nous apprennent près de deux ans de mesures à Abidjan, expliqué simplement." />
 
       <Etat chargement={stats.chargement && !d} erreur={!d && stats.erreur}>
+        {d && !d.vide && <Essentiel d={d} perf={perf} />}
+
+        <Details titre="Données détaillées (chercheurs, décideurs)">
+          <div className="filtres">
+            <label className="champ">Quartier
+              <select value={station} onChange={(e) => setStation(e.target.value)}>
+                <option value="">Tous</option>
+                {stations.donnees?.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+              </select>
+            </label>
+            <label className="champ">Du<input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} min="2025-01-01" max="2026-09-30" /></label>
+            <label className="champ">Au<input type="date" value={fin} onChange={(e) => setFin(e.target.value)} min="2025-01-01" max="2026-09-30" /></label>
+          </div>
         {d && !d.vide && (
           <>
             <section className="chiffres">
@@ -194,7 +196,66 @@ export default function PageTableauBord() {
           </>
         )}
         {d?.vide && <div className="etat">Aucune mesure sur cette période.</div>}
+        </Details>
       </Etat>
+    </>
+  );
+}
+
+/** L'essentiel en mots simples : où, quand, à quelle fréquence, et la fiabilité des prévisions. */
+function Essentiel({ d, perf }) {
+  const classement = d.classement;
+  const heures = d.profil_horaire.map((h) => {
+    const vals = Object.entries(h).filter(([k]) => k !== "heure").map(([, v]) => v);
+    return { h: h.heure, code: codePm25(vals.reduce((a, b) => a + b, 0) / vals.length) };
+  });
+  const parMois = {};
+  d.evolution_mensuelle.forEach((m) => { const mo = +m.mois.slice(5, 7); (parMois[mo] ||= []).push(m.pm25); });
+  const mois = MOIS.map((nom, i) => { const v = parMois[i + 1]; return { nom, code: v ? codePm25(v.reduce((a, b) => a + b, 0) / v.length) : null }; });
+  const pires = heures.filter((x) => CATEGORIES[x.code]?.niveau >= 3).map((x) => x.h);
+  const plages = [];
+  pires.forEach((h) => { const p = plages[plages.length - 1]; if (p && p[1] === h - 1) p[1] = h; else plages.push([h, h]); });
+  const plagesNettes = plages.filter(([a, b]) => b > a); // une heure isolée n'est pas une « heure de pointe »
+  plages.length = 0; plages.push(...plagesNettes);
+  const surDix = Math.round(d.depassements_oms_global.pm25 / 10);
+
+  return (
+    <>
+      <section className="duo">
+        <article className="bloc">
+          <div className="bloc-tete"><div><h3>Les quartiers les plus touchés</h3><p>En moyenne, du plus pollué au moins pollué.</p></div></div>
+          <ol className="classement-simple">
+            {classement.map((c) => {
+              const code = codePm25(c.pm25);
+              return <li key={c.station}><span className="rang">{c.rang}</span><b>{c.station}</b><span className="badge badge-sm" style={{ "--cat": CATEGORIES[code].couleur, "--cat-texte": CATEGORIES[code].texte }}>{CATEGORIES[code].libelle}</span></li>;
+            })}
+          </ol>
+        </article>
+        <article className="bloc">
+          <div className="bloc-tete"><div><h3>À quelle fréquence ?</h3><p>Sur la période mesurée.</p></div></div>
+          <p className="grosse-phrase"><b>{surDix} jours sur 10</b>, l'air dépasse la limite conseillée pour la santé.</p>
+          <div className="dix-jours">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < surDix ? "plein" : ""} />)}</div>
+          {perf && <p className="grosse-phrase petite"><b>{Math.round(perf.rappel_pic_6h * 10)} pics sur 10</b> sont annoncés par AirScan au moins 6 heures à l'avance.</p>}
+        </article>
+      </section>
+
+      <section className="bloc">
+        <div className="bloc-tete"><div><h3>Les heures à éviter</h3>
+          <p>{plages.length ? `La pollution grimpe ${plages.map(([a, b]) => `de ${a} h à ${b + 1} h`).join(" et ")}, aux heures de pointe.` : "Pas d'heure particulièrement à risque."}</p></div></div>
+        <div className="ruban">
+          {heures.map((x) => <div key={x.h} title={`${x.h} h : ${CATEGORIES[x.code].libelle}`} style={{ background: CATEGORIES[x.code].couleur }}><span>{x.h % 3 === 0 ? `${x.h}h` : ""}</span></div>)}
+        </div>
+      </section>
+
+      <section className="bloc">
+        <div className="bloc-tete"><div><h3>Les mois à éviter</h3><p>De décembre à février, l'harmattan apporte des poussières du Sahara : l'air est nettement moins bon.</p></div></div>
+        <div className="ruban ruban-mois">
+          {mois.map((x) => <div key={x.nom} style={{ background: CATEGORIES[x.code]?.couleur ?? "var(--grille)" }}><span>{x.nom}</span></div>)}
+        </div>
+        <ul className="legende-simple en-ligne">
+          {Object.entries(CATEGORIES).map(([k, c]) => <li key={k}><i style={{ background: c.couleur }} />{c.libelle}</li>)}
+        </ul>
+      </section>
     </>
   );
 }

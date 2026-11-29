@@ -1,33 +1,47 @@
-// Écrans de l'application mobile (Tableau 22), même système visuel que le web.
+// Écrans de l'application mobile, en langage courant : l'essentiel d'abord, sans jargon.
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowRight, BellOff, BellRing, ChevronRight, Droplets, Factory, HeartPulse, Info, Settings, Sparkles, Star, Thermometer, TriangleAlert, Users, Wind } from "lucide-react-native";
-import { useState } from "react";
+import { ArrowRight, BellOff, BellRing, ChevronRight, HeartPulse, Info, Settings, Star, TriangleAlert } from "lucide-react-native";
+import { useRef, useState } from "react";
 import { ImageBackground, Pressable, Switch, Text, useWindowDimensions, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { API_URL, fmt, fmtDate, fmtHeure } from "./api";
-import { Badge, Carte, Ecran, Graphique, ICONES_CAT, JaugeAqi, Logo, Puces, Sparkline, TitreSection, s, useDonnees } from "./composants";
+import { fmtDate, fmtHeure } from "./api";
+import { Badge, Carte, Conseils, Ecran, ICONES_CAT, Logo, Niveau, Puces, TitreSection, s, useDonnees } from "./composants";
 import { usePrefs } from "./contexte";
-import { C, CATEGORIES, F, PHOTO_HERO, POLLUANTS, couleurIndice, risque } from "./theme";
+import { C, CATEGORIES, F, MOIS, PHOTO_HERO, codePm25, couleurIndice, evolution, phrasePic } from "./theme";
 
 const court = (n) => n?.replace(" zone industrielle", " ZI");
+const QUAND = { 1: "Dans une heure", 6: "Dans 6 heures", 24: "Demain" };
 
 function useStations() {
   const { prefs } = usePrefs();
-  const stations = useDonnees("/stations?tendance_h=24", 10000);
+  const stations = useDonnees("/stations", 10000);
   const liste = stations.donnees || [];
-  const fav = liste.find((x) => x.id === prefs.favori) || liste[0];
+  const fav = liste.find((x) => x.id === prefs.favori) || [...liste].sort((a, b) => (b.derniere_mesure?.indice ?? 0) - (a.derniere_mesure?.indice ?? 0))[0];
   return { stations, liste, fav };
+}
+
+function Cellule({ code }) {
+  const c = CATEGORIES[code];
+  return (
+    <View style={{ flex: 1, paddingVertical: 9, borderRadius: 10, backgroundColor: c?.fond ?? C.grille, borderBottomWidth: 3, borderBottomColor: c?.couleur ?? "transparent", alignItems: "center" }}>
+      <Text style={{ fontFamily: F.corpsGras, fontSize: 11.5, color: c?.texte ?? C.doux }} numberOfLines={1}>{c?.libelle ?? "—"}</Text>
+    </View>
+  );
 }
 
 // ------------------------------------------------------------ Accueil
 export function EcranAccueil({ navigation }) {
   const { stations, liste, fav } = useStations();
   const { prefs } = usePrefs();
-  const { width } = useWindowDimensions();
   const m = fav?.derniere_mesure;
-  const c = m?.categorie;
+  const code = m?.categorie?.code;
+  const cat = CATEGORIES[code];
+  const prev = useDonnees(fav ? `/previsions?station_id=${fav.id}` : null, 15000);
+  const p6 = prev.donnees?.previsions?.find((p) => p.horizon_h === 6);
+  const pic = p6 && phrasePic(p6.probabilite_pic, 6);
+
   const hero = (
-    <ImageBackground source={{ uri: PHOTO_HERO }} style={{ minHeight: 500, justifyContent: "flex-end", backgroundColor: C.nuit }} resizeMode="cover">
+    <ImageBackground source={{ uri: PHOTO_HERO }} style={{ minHeight: 470, justifyContent: "flex-end", backgroundColor: C.nuit }} resizeMode="cover">
       <LinearGradient colors={["rgba(6,18,31,0.35)", "rgba(6,18,31,0.25)", "rgba(6,18,31,0.85)", C.nuit]} locations={[0, 0.3, 0.7, 1]} style={{ position: "absolute", inset: 0 }} />
       <View style={{ position: "absolute", top: 44, left: 20, right: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -47,86 +61,82 @@ export function EcranAccueil({ navigation }) {
         <Text style={{ fontFamily: F.titreFort, fontSize: 46, lineHeight: 44, letterSpacing: -2.2, color: "#fff" }}>
           Respirez.{"\n"}Vérifiez.{"\n"}<Text style={{ color: C.vif }}>Anticipez.</Text>
         </Text>
-        <Text style={{ color: C.surNuitDoux, fontFamily: F.corps, fontSize: 15.5, lineHeight: 22 }}>La qualité de l'air de votre quartier, maintenant et dans les prochaines heures.</Text>
+        <Text style={{ color: C.surNuitDoux, fontFamily: F.corps, fontSize: 15.5, lineHeight: 22 }}>Savoir si l'air de votre quartier est bon, et quoi faire aujourd'hui.</Text>
       </View>
     </ImageBackground>
   );
+
   return (
     <Ecran etat={stations} onRefresh={stations.recharger} hero={hero}>
       {fav && (
         <>
-          <Carte style={{ marginTop: -36, gap: 14 }}>
+          <Carte style={{ marginTop: -36, gap: 12 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={[s.surtitre, { marginBottom: 0 }]}>{prefs.favori ? "Ma station" : "Station"}</Text>
+              <Text style={[s.surtitre, { marginBottom: 0 }]}>{prefs.favori ? "Ma station" : "Le quartier le plus touché"}</Text>
               {prefs.favori ? <Star size={18} color="#f59e0b" fill="#f59e0b" /> : null}
             </View>
-            <Text style={[s.h1, { fontSize: 26, lineHeight: 30 }]}>{fav.nom}</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <JaugeAqi indice={m?.indice} taille={Math.min(width * 0.42, 170)} legende={(CATEGORIES[c?.code]?.libelle ?? "indice").toUpperCase()} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <Text style={{ fontFamily: F.titre, fontSize: 19, color: CATEGORIES[c?.code]?.texte, letterSpacing: -0.5 }}>{CATEGORIES[c?.code]?.phrase}</Text>
-                <Text style={s.doux}>{c?.recommandations?.general}</Text>
-              </View>
-            </View>
+            <Text style={{ fontFamily: F.titre, fontSize: 18, color: C.doux }}>{fav.nom}</Text>
+            <Text style={{ fontFamily: F.titreFort, fontSize: 30, lineHeight: 33, letterSpacing: -1, color: cat?.couleur }}>{cat?.phrase}</Text>
+            <Niveau code={code} />
+            <Text style={s.doux}>{cat?.resume}</Text>
           </Carte>
 
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {[["Particules", m?.pm25, "µg/m³", Droplets], ["Poussières", m?.pm10, "µg/m³", Sparkles], ["Gaz moteurs", m?.no2, "µg/m³", Factory]].map(([k, v, u, I]) => (
-              <Carte key={k} style={{ flex: 1, padding: 12, gap: 6 }}>
-                <View style={s.tuileIcone}><I size={16} color={C.ciel600} /></View>
-                <Text style={s.petit}>{k}</Text>
-                <Text style={{ fontFamily: F.titreMi, fontSize: 20, color: C.encre }}>{fmt(v)}</Text>
-                <Text style={[s.petit, { fontSize: 10.5 }]}>{u}</Text>
-              </Carte>
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {[["Température", `${fmt(m?.temperature_c, 0)} °C`, Thermometer], ["Vent", `${fmt(m?.vent_kmh, 0)} km/h`, Wind]].map(([k, v, I]) => (
-              <Carte key={k} style={{ flex: 1, padding: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={s.tuileIcone}><I size={16} color={C.ciel600} /></View>
-                <View><Text style={s.petit}>{k}</Text><Text style={s.gras}>{v}</Text></View>
-              </Carte>
-            ))}
-          </View>
+          <TitreSection>Que faire aujourd'hui ?</TitreSection>
+          <Carte><Conseils code={code} />
+            {m?.categorie?.recommandations?.sensibles ? (
+              <View style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: 14, backgroundColor: "#fff1f2" }}>
+                <HeartPulse size={18} color="#be123c" />
+                <Text style={{ flex: 1, color: "#881337", fontFamily: F.corps, fontSize: 13.5, lineHeight: 19 }}>
+                  <Text style={{ fontFamily: F.corpsGras }}>Personnes fragiles : </Text>{m.categorie.recommandations.sensibles}
+                </Text>
+              </View>
+            ) : null}
+          </Carte>
 
-          {c && (
-            <Carte>
-              <Text style={s.h2}>Recommandations</Text>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <View style={s.tuileIcone}><Users size={16} color={C.ciel600} /></View>
-                <Text style={[s.doux, { flex: 1 }]}><Text style={{ fontFamily: F.corpsGras, color: C.encre }}>Pour tout le monde · </Text>{c.recommandations.general}</Text>
-              </View>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <View style={[s.tuileIcone, { backgroundColor: "#fee2e2" }]}><HeartPulse size={16} color="#dc2626" /></View>
-                <Text style={[s.doux, { flex: 1 }]}><Text style={{ fontFamily: F.corpsGras, color: C.encre }}>Enfants, asthmatiques, aînés · </Text>{c.recommandations.sensibles}</Text>
-              </View>
-            </Carte>
+          {prev.donnees?.previsions?.length > 0 && (
+            <>
+              <TitreSection>Et ensuite ?</TitreSection>
+              <Carte style={{ gap: 0, padding: 8 }}>
+                {prev.donnees.previsions.map((p, i) => {
+                  const c = p.categorie?.code;
+                  return (
+                    <View key={p.horizon_h} style={{ flexDirection: "row", alignItems: "center", padding: 12, gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.bord }}>
+                      <View style={{ width: 4, height: 36, borderRadius: 2, backgroundColor: CATEGORIES[c]?.couleur }} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.petit}>{QUAND[p.horizon_h]}</Text>
+                        <Text style={{ fontFamily: F.titre, fontSize: 18, color: C.encre }}>{CATEGORIES[c]?.libelle}</Text>
+                      </View>
+                      <Text style={s.petit}>{evolution(code, c)}</Text>
+                    </View>
+                  );
+                })}
+                {pic ? <Text style={{ padding: 12, paddingTop: 4, fontFamily: F.corpsGras, fontSize: 13.5, color: p6.pic_probable ? "#6d28d9" : "#047857" }}>{pic}.</Text> : null}
+              </Carte>
+            </>
           )}
 
           {!prefs.favori && (
             <Pressable style={s.bouton} onPress={() => navigation.navigate("Réglages")}>
-              <Text style={s.boutonTexte}>Choisir ma station favorite</Text>
+              <Text style={s.boutonTexte}>Choisir mon quartier</Text>
               <View style={s.boutonRond}><ArrowRight size={18} color={C.vif} /></View>
             </Pressable>
           )}
 
-          <TitreSection droite="Courbe : 24 h">Tous les quartiers</TitreSection>
+          <TitreSection>Tous les quartiers</TitreSection>
           <Carte style={{ padding: 6, gap: 0 }}>
             {liste.map((x, i) => {
-              const mx = x.derniere_mesure;
-              const code = mx?.categorie?.code;
-              const I = ICONES_CAT[code];
+              const c = x.derniere_mesure?.categorie?.code;
+              const I = ICONES_CAT[c];
               return (
                 <View key={x.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.bord }}>
-                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: CATEGORIES[code]?.fond, alignItems: "center", justifyContent: "center" }}>
-                    {I ? <I size={19} color={CATEGORIES[code].couleur} /> : null}
+                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: CATEGORIES[c]?.fond, alignItems: "center", justifyContent: "center" }}>
+                    {I ? <I size={19} color={CATEGORIES[c].couleur} /> : null}
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ fontFamily: F.titreMi, fontSize: 15.5, color: C.encre, letterSpacing: -0.3 }}>{x.nom}</Text>
-                    <Text style={s.petit}>{CATEGORIES[code]?.phrase}</Text>
+                    <Text style={s.petit} numberOfLines={1}>{CATEGORIES[c]?.resume}</Text>
                   </View>
-                  <Sparkline donnees={x.tendance} couleur={couleurIndice(mx?.indice)} largeur={56} hauteur={28} />
-                  <Text style={{ fontFamily: F.titre, fontSize: 24, color: C.encre, letterSpacing: -1, minWidth: 40, textAlign: "right" }}>{mx?.indice}</Text>
+                  <Badge code={c} />
                 </View>
               );
             })}
@@ -137,135 +147,155 @@ export function EcranAccueil({ navigation }) {
   );
 }
 
-// ------------------------------------------------------------ Carte (Leaflet dans une WebView)
-export function EcranCarte() {
+// ------------------------------------------------------------ Carte (+ accès admin : 5 appuis sur « Très mauvais »)
+export function EcranCarte({ navigation }) {
   const { stations, liste } = useStations();
+  const appuis = useRef([]);
+  const toucherTresMauvais = () => {
+    const t = Date.now();
+    appuis.current = [...appuis.current.filter((x) => t - x < 3000), t];
+    if (appuis.current.length >= 5) { appuis.current = []; navigation.navigate("Admin"); }
+  };
   const points = liste.filter((x) => x.latitude).map((x) => ({
-    nom: court(x.nom), lat: x.latitude, lon: x.longitude, indice: x.derniere_mesure?.indice, couleur: couleurIndice(x.derniere_mesure?.indice),
-    cat: x.derniere_mesure?.categorie?.libelle ?? "", pm25: x.derniere_mesure?.pm25,
+    nom: court(x.nom), lat: x.latitude, lon: x.longitude, couleur: couleurIndice(x.derniere_mesure?.indice),
+    cat: CATEGORIES[x.derniere_mesure?.categorie?.code]?.phrase ?? "",
   }));
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>html,body,#m{height:100%;margin:0;font-family:-apple-system,Roboto,sans-serif;background:#e0f2fe}
 .leaflet-tile-pane{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(1.9) brightness(1.06) contrast(.88)}
-.v{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:800;font-size:14px;padding:0}.v:before{display:none}
-.n{background:#fff;border:0;border-radius:999px;box-shadow:0 4px 12px rgba(12,74,110,.18);color:#0b2540;font-weight:600;font-size:11px;padding:4px 9px}.n:before{display:none}
+.n{background:#fff;border:0;border-radius:999px;box-shadow:0 4px 12px rgba(12,74,110,.18);color:#0b2540;font-weight:600;font-size:12px;padding:4px 10px}.n:before{display:none}
 .leaflet-popup-content-wrapper{border-radius:14px}</style></head><body><div id="m"></div><script>
 var p=${JSON.stringify(points)};var m=L.map('m',{zoomControl:false,attributionControl:false});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);
-p.forEach(function(s){var c=L.circleMarker([s.lat,s.lon],{radius:21,color:'#fff',weight:4,fillColor:s.couleur,fillOpacity:.96}).addTo(m);
-c.bindTooltip(String(s.indice),{permanent:true,direction:'center',className:'v'});
-L.tooltip({permanent:true,direction:'bottom',offset:[0,22],className:'n'}).setLatLng([s.lat,s.lon]).setContent(s.nom).addTo(m);
-c.bindPopup('<b>'+s.nom+'</b><br>'+s.cat+' · indice '+s.indice+'<br>PM2,5 : '+s.pm25+' µg/m³');});
+p.forEach(function(s){var c=L.circleMarker([s.lat,s.lon],{radius:16,color:'#fff',weight:4,fillColor:s.couleur,fillOpacity:1}).addTo(m);
+L.tooltip({permanent:true,direction:'bottom',offset:[0,18],className:'n'}).setLatLng([s.lat,s.lon]).setContent(s.nom).addTo(m);
+c.bindPopup('<b>'+s.nom+'</b><br>'+s.cat);});
 if(p.length)m.fitBounds(p.map(function(s){return[s.lat,s.lon]}),{padding:[60,60]});</script></body></html>`;
   return (
     <View style={{ flex: 1, backgroundColor: C.fond }}>
       {points.length ? <WebView originWhitelist={["*"]} source={{ html }} style={{ flex: 1 }} /> : <Ecran etat={stations} />}
-      <View style={{ position: "absolute", left: 14, right: 14, bottom: 100, backgroundColor: "rgba(255,255,255,0.94)", borderRadius: 18, padding: 12,
-        flexDirection: "row", flexWrap: "wrap", gap: 10, borderWidth: 1, borderColor: C.bord }}>
-        {Object.entries(CATEGORIES).map(([k, c]) => (
-          <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.couleur }} />
-            <Text style={{ fontSize: 11.5, color: C.texte, fontFamily: F.corpsMi }}>{c.libelle}</Text>
-          </View>
-        ))}
+      <View style={{ position: "absolute", left: 14, right: 14, bottom: 100, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 18, padding: 12,
+        flexDirection: "row", flexWrap: "wrap", gap: 12, borderWidth: 1, borderColor: C.bord }}>
+        {Object.entries(CATEGORIES).map(([k, c]) => {
+          const contenu = (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.couleur }} />
+              <Text style={{ fontSize: 12.5, color: C.texte, fontFamily: F.corpsMi }}>{c.libelle}</Text>
+            </View>
+          );
+          return k === "tres_mauvais"
+            ? <Pressable key={k} onPress={toucherTresMauvais} hitSlop={8}>{contenu}</Pressable>
+            : <View key={k}>{contenu}</View>;
+        })}
       </View>
     </View>
   );
 }
 
-// ------------------------------------------------------------ Historique
-const PERIODES = [["0", "24 h", 1, "heure"], ["1", "7 jours", 7, "heure"], ["2", "30 jours", 30, "jour"]];
-export function EcranHistorique() {
-  const { liste, fav } = useStations();
-  const [sid, setSid] = useState(null);
-  const [per, setPer] = useState("0");
+// ------------------------------------------------------------ Bon à savoir
+export function EcranBonASavoir() {
+  const st = useDonnees("/stats/resume");
   const { width } = useWindowDimensions();
-  const st = liste.find((x) => x.id === sid) || fav;
-  const fin = st?.derniere_mesure?.horodatage;
-  const [, , jours, pas] = PERIODES[+per];
-  const debut = fin ? new Date(new Date(fin + "Z").getTime() - jours * 864e5).toISOString().slice(0, 16) : null;
-  const h = useDonnees(st && fin ? `/stations/${st.id}/mesures?pas=${pas}&debut=${debut}&fin=${fin}` : null);
+  const d = st.donnees;
+  let heures = [], mois = [], plages = [], surDix = 0;
+  if (d && !d.vide) {
+    heures = d.profil_horaire.map((h) => {
+      const v = Object.entries(h).filter(([k]) => k !== "heure").map(([, x]) => x);
+      return { h: h.heure, code: codePm25(v.reduce((a, b) => a + b, 0) / v.length) };
+    });
+    const parMois = {};
+    d.evolution_mensuelle.forEach((x) => { const mo = +x.mois.slice(5, 7); (parMois[mo] ||= []).push(x.pm25); });
+    mois = MOIS.map((nom, i) => ({ nom, code: parMois[i + 1] ? codePm25(parMois[i + 1].reduce((a, b) => a + b, 0) / parMois[i + 1].length) : null }));
+    heures.filter((x) => CATEGORIES[x.code]?.niveau >= 3).forEach(({ h }) => { const p = plages[plages.length - 1]; if (p && p[1] === h - 1) p[1] = h; else plages.push([h, h]); });
+    plages = plages.filter(([a, b]) => b > a);
+    surDix = Math.round(d.depassements_oms_global.pm25 / 10);
+  }
+  const largeurRuban = width - 76;
   return (
-    <Ecran etat={h} onRefresh={h.recharger} surtitre="Historique" titre="Évolution de l'air">
-      <Puces options={liste.map((x) => [x.id, court(x.nom)])} valeur={st?.id} onChange={setSid} />
-      <Puces options={PERIODES.map(([k, l]) => [k, l])} valeur={per} onChange={setPer} />
-      <Carte>
-        <Text style={s.h2}>{st?.nom}</Text>
-        <Text style={s.petit}>En µg/m³ · pointillé vert : repère de l'OMS pour les particules fines</Text>
-        <Graphique donnees={h.donnees?.series} largeur={width - 70} hauteur={240} reference={15} couleurReference="#10b981"
-          formatX={jours === 1 ? fmtHeure : (t) => fmtDate(t).split(" ").slice(0, 2).join(" ")}
-          series={[{ cle: "pm10", nom: POLLUANTS.pm10.nom, couleur: POLLUANTS.pm10.couleur, epaisseur: 1.5 },
-            { cle: "no2", nom: POLLUANTS.no2.nom, couleur: POLLUANTS.no2.couleur, epaisseur: 1.5 },
-            { cle: "pm25", nom: POLLUANTS.pm25.nom, couleur: POLLUANTS.pm25.couleur, epaisseur: 2.4, aire: true }]} />
-      </Carte>
+    <Ecran etat={st} onRefresh={st.recharger} surtitre="Bon à savoir" titre="Quand et où faire attention">
+      {d && !d.vide && (
+        <>
+          <Carte>
+            <Text style={s.h2}>Les quartiers les plus touchés</Text>
+            {d.classement.map((c) => {
+              const code = codePm25(c.pm25);
+              return (
+                <View key={c.station} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Text style={{ width: 22, fontFamily: F.titre, color: C.doux }}>{c.rang}</Text>
+                  <Text style={[s.gras, { flex: 1 }]}>{c.station}</Text>
+                  <Badge code={code} />
+                </View>
+              );
+            })}
+          </Carte>
+          <Carte>
+            <Text style={s.h2}>À quelle fréquence ?</Text>
+            <Text style={[s.doux, { fontSize: 16 }]}><Text style={{ fontFamily: F.titre, color: C.encre }}>{surDix} jours sur 10</Text>, l'air dépasse la limite conseillée pour la santé.</Text>
+            <View style={{ flexDirection: "row", gap: 5 }}>
+              {Array.from({ length: 10 }, (_, i) => <View key={i} style={{ flex: 1, aspectRatio: 1, borderRadius: 6, backgroundColor: i < surDix ? "#f97316" : C.grille }} />)}
+            </View>
+          </Carte>
+          <Carte>
+            <Text style={s.h2}>Les heures à éviter</Text>
+            <Text style={s.doux}>{plages.length ? `La pollution grimpe ${plages.map(([a, b]) => `de ${a} h à ${b + 1} h`).join(" et ")}, aux heures de pointe.` : "Pas d'heure particulièrement à risque."}</Text>
+            <View style={{ flexDirection: "row", gap: 1 }}>
+              {heures.map((x) => <View key={x.h} style={{ width: largeurRuban / 24 - 1, height: 34, borderRadius: 3, backgroundColor: CATEGORIES[x.code].couleur }} />)}
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>{["0h", "6h", "12h", "18h", "23h"].map((t) => <Text key={t} style={s.petit}>{t}</Text>)}</View>
+          </Carte>
+          <Carte>
+            <Text style={s.h2}>Les mois à éviter</Text>
+            <Text style={s.doux}>De décembre à février, l'harmattan apporte des poussières du Sahara : l'air est nettement moins bon.</Text>
+            <View style={{ flexDirection: "row", gap: 3 }}>
+              {mois.map((x) => (
+                <View key={x.nom} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+                  <View style={{ width: "100%", height: 40, borderRadius: 6, backgroundColor: CATEGORIES[x.code]?.couleur ?? C.grille }} />
+                  <Text style={{ fontSize: 9, color: C.doux, fontFamily: F.corps }}>{x.nom.slice(0, 3)}</Text>
+                </View>
+              ))}
+            </View>
+          </Carte>
+        </>
+      )}
     </Ecran>
   );
 }
 
 // ------------------------------------------------------------ Prévisions
-function Anneau({ valeur }) {
-  const coul = valeur >= 0.7 ? C.violet : valeur >= 0.3 ? "#f97316" : C.ciel500;
+function LigneQuartier({ station }) {
+  const prev = useDonnees(`/previsions?station_id=${station.id}`, 15000);
+  const parH = Object.fromEntries((prev.donnees?.previsions || []).map((p) => [p.horizon_h, p]));
+  const p6 = parH[6];
+  const pic = p6 && phrasePic(p6.probabilite_pic, 6);
   return (
-    <View style={{ width: 54, height: 54, borderRadius: 27, borderWidth: 5, borderColor: coul, alignItems: "center", justifyContent: "center", backgroundColor: coul + "12" }}>
-      <Text style={{ fontFamily: F.titre, fontSize: 13, color: C.encre }}>{Math.round(valeur * 100)}%</Text>
-    </View>
+    <Carte style={{ gap: 10 }}>
+      <Text style={s.gras}>{station.nom}</Text>
+      <View style={{ flexDirection: "row", gap: 5 }}>
+        <Cellule code={station.derniere_mesure?.categorie?.code} />
+        <Cellule code={parH[1]?.categorie?.code} />
+        <Cellule code={parH[6]?.categorie?.code} />
+        <Cellule code={parH[24]?.categorie?.code} />
+      </View>
+      {pic ? (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+          {p6.pic_probable ? <TriangleAlert size={14} color="#6d28d9" /> : null}
+          <Text style={{ fontFamily: F.corpsMi, fontSize: 13, color: p6.pic_probable ? "#6d28d9" : C.doux }}>{pic}</Text>
+        </View>
+      ) : null}
+    </Carte>
   );
 }
 
 export function EcranPrevisions() {
-  const { liste, fav } = useStations();
-  const [sid, setSid] = useState(null);
-  const { width } = useWindowDimensions();
-  const st = liste.find((x) => x.id === sid) || fav;
-  const p = useDonnees(st ? `/previsions?station_id=${st.id}&retro_h=24` : null, 10000);
-  const d = p.donnees;
-  const pts = {};
-  if (d) {
-    d.historique.filter((x) => x.t <= d.base).forEach((x) => { pts[x.t] = { t: x.t, reel: x.reel }; });
-    pts[d.base] = { t: d.base, reel: d.pm25_actuel, prevision: d.pm25_actuel };
-    d.previsions.forEach((x) => { pts[x.horodatage_cible] = { ...(pts[x.horodatage_cible] || { t: x.horodatage_cible }), prevision: x.pm25_prevu }; });
-  }
-  const courbe = Object.values(pts).sort((a, b) => a.t.localeCompare(b.t));
+  const { stations, liste } = useStations();
   return (
-    <Ecran etat={p} onRefresh={p.recharger} surtitre="Dans les prochaines heures" titre="Prévisions">
-      <Puces options={liste.map((x) => [x.id, court(x.nom)])} valeur={st?.id} onChange={setSid} />
-      {d?.previsions.map((x) => (
-        <Carte key={x.horizon_h} accent={x.pic_probable ? C.violet : CATEGORIES[x.categorie?.code]?.couleur}
-          style={x.pic_probable ? { borderColor: C.violet, borderWidth: 2 } : null}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View style={{ backgroundColor: C.ciel50, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1, borderColor: C.ciel100 }}>
-              <Text style={{ fontFamily: F.titre, color: C.ciel700, fontSize: 13 }}>+{x.horizon_h} h</Text>
-            </View>
-            <Text style={s.petit}>{fmtDate(x.horodatage_cible)}</Text>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
-            <Text style={{ fontFamily: F.titre, fontSize: 36, color: C.encre, letterSpacing: -1 }}>{fmt(x.pm25_prevu)}<Text style={s.petit}>  µg/m³</Text></Text>
-            <Badge code={x.categorie?.code} />
-          </View>
-          {x.probabilite_pic !== null && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, borderTopColor: C.bord, paddingTop: 12 }}>
-              <Anneau valeur={x.probabilite_pic} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.doux}>Risque de pic dans les {x.horizon_h} h : <Text style={{ fontFamily: F.corpsGras, color: risque(x.probabilite_pic)?.couleur }}>{risque(x.probabilite_pic)?.mot}</Text></Text>
-                {x.pic_probable && (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                    <TriangleAlert size={13} color="#6d28d9" /><Text style={{ color: "#6d28d9", fontFamily: F.corpsGras, fontSize: 12.5 }}>Pic probable</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-          )}
-        </Carte>
-      ))}
-      {d && (
-        <Carte>
-          <Text style={s.h2}>Mesuré et prévu</Text>
-          <Text style={s.petit}>24 dernières heures et projection · pointillé violet : seuil de pic ({d.seuil_pic_pm25} µg/m³)</Text>
-          <Graphique donnees={courbe} largeur={width - 70} hauteur={210} reference={d.seuil_pic_pm25} formatX={fmtHeure}
-            series={[{ cle: "reel", nom: "Mesuré", couleur: C.ciel700, aire: true }, { cle: "prevision", nom: "Projection", couleur: C.violet, pointille: true, points: true }]} />
-        </Carte>
-      )}
+    <Ecran etat={stations} onRefresh={stations.recharger} surtitre="Prévisions" titre="Et dans les prochaines heures ?">
+      <View style={{ flexDirection: "row", gap: 5, paddingHorizontal: 20 }}>
+        {["Maintenant", "Dans 1 h", "Dans 6 h", "Demain"].map((t) => <Text key={t} style={[s.petit, { flex: 1, textAlign: "center", fontFamily: F.corpsGras }]}>{t}</Text>)}
+      </View>
+      {liste.map((x) => <LigneQuartier key={x.id} station={x} />)}
+      <Text style={s.petit}>Prévisions faites par un modèle qui a appris de près de deux ans de mesures.</Text>
     </Ecran>
   );
 }
@@ -276,32 +306,30 @@ export function EcranAlertes() {
   const a = useDonnees(prefs.favori ? `/alertes?station_id=${prefs.favori}&limite=50` : "/alertes?limite=50", 10000);
   const actives = (a.donnees || []).filter((x) => x.active);
   return (
-    <Ecran etat={a} onRefresh={a.recharger} surtitre={prefs.favori ? "Ma station favorite" : "Toutes les stations"} titre="Alertes">
+    <Ecran etat={a} onRefresh={a.recharger} surtitre={prefs.favori ? "Mon quartier" : "Tous les quartiers"} titre="Alertes">
       <Carte style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={[s.tuileIcone, { backgroundColor: prefs.notifications ? C.ciel50 : "#f1f5f9" }]}>
           {prefs.notifications ? <BellRing size={17} color={C.ciel600} /> : <BellOff size={17} color={C.pale} />}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.gras}>{actives.length} alerte{actives.length > 1 ? "s" : ""} en cours</Text>
+          <Text style={s.gras}>{actives.length ? `${actives.length} alerte${actives.length > 1 ? "s" : ""} en cours` : "Aucune alerte en cours"}</Text>
           <Text style={s.petit}>Notifications {prefs.notifications ? "activées" : "désactivées"}</Text>
         </View>
       </Carte>
-      {a.donnees?.length === 0 && <Text style={s.doux}>Aucune alerte pour le moment.</Text>}
       {a.donnees?.map((x) => {
         const pic = x.type === "pic_prevu";
-        const cat = CATEGORIES[x.niveau];
         return (
-          <Carte key={x.id} accent={pic ? C.violet : cat?.couleur} style={!x.active && { opacity: 0.55 }}>
+          <Carte key={x.id} accent={pic ? C.violet : CATEGORIES[x.niveau]?.couleur} style={!x.active && { opacity: 0.55 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               {pic ? (
-                <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#ede9fe", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }]}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#ede9fe", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
                   <TriangleAlert size={13} color="#6d28d9" /><Text style={{ color: "#6d28d9", fontFamily: F.corpsGras, fontSize: 12.5 }}>Pic prévu</Text>
                 </View>
               ) : <Badge code={x.niveau} />}
-              <Text style={[s.petit, { fontFamily: F.corpsGras, color: x.active ? C.danger : C.pale }]}>{x.active ? "EN COURS" : "Terminée"}</Text>
+              <Text style={[s.petit, { fontFamily: F.corpsGras, color: x.active ? C.danger : C.pale }]}>{x.active ? "En cours" : "Terminée"}</Text>
             </View>
             <Text style={s.doux}>{x.message}</Text>
-            <Text style={s.petit}>{fmtDate(x.horodatage_mesure)} · {x.station}</Text>
+            <Text style={s.petit}>{fmtDate(x.horodatage_mesure)}</Text>
           </Carte>
         );
       })}
@@ -316,8 +344,8 @@ export function EcranParametres() {
   return (
     <Ecran surtitre="Préférences" titre="Réglages">
       <Carte>
-        <Text style={s.h2}>Station favorite</Text>
-        <Text style={s.doux}>Affichée en premier et utilisée pour vos notifications.</Text>
+        <Text style={s.h2}>Mon quartier</Text>
+        <Text style={s.doux}>Affiché en premier, et utilisé pour vous prévenir.</Text>
         {liste.map((st) => {
           const actif = prefs.favori === st.id;
           return (
@@ -332,17 +360,16 @@ export function EcranParametres() {
       </Carte>
       <Carte>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={s.h2}>Notifications</Text>
+          <Text style={s.h2}>Me prévenir</Text>
           <Switch value={prefs.notifications} onValueChange={(v) => maj({ notifications: v })} trackColor={{ true: C.ciel400, false: "#cbd5e1" }} thumbColor="#fff" />
         </View>
-        <Text style={s.doux}>Me prévenir quand l'air devient au moins :</Text>
+        <Text style={s.doux}>Recevoir une notification quand l'air devient :</Text>
         <Puces options={["degrade", "mauvais", "tres_mauvais"].map((k) => [k, CATEGORIES[k].libelle])} valeur={prefs.seuil} onChange={(k) => maj({ seuil: k })} />
-        <Text style={s.petit}>Les alertes de pic prévu par le modèle sont toujours notifiées.</Text>
+        <Text style={s.petit}>Vous êtes aussi prévenu quand un pic de pollution est attendu.</Text>
       </Carte>
       <Carte>
         <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}><Info size={16} color={C.ciel600} /><Text style={s.h2}>À propos</Text></View>
         <Text style={s.doux}>AirScan CI · La qualité de l'air d'Abidjan, heure par heure. Informations indicatives, sans valeur médicale.</Text>
-        <Text style={s.petit}>Serveur : {API_URL}</Text>
       </Carte>
     </Ecran>
   );

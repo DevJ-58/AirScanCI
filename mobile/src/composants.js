@@ -1,10 +1,10 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { CloudFog, CloudSun, Leaf, OctagonAlert, TriangleAlert, WifiOff } from "lucide-react-native";
+import { AppWindow, Baby, Bike, Check, CloudFog, CloudSun, Leaf, OctagonAlert, Shield, TriangleAlert, WifiOff, X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Stop, LinearGradient as SvgGradient, Text as SvgText } from "react-native-svg";
 import { fmtDate, obtenir } from "./api";
-import { C, CATEGORIES, F, couleurIndice, ombre } from "./theme";
+import { C, CATEGORIES, CONSEILS, F, couleurIndice, ombre } from "./theme";
 
 /** Logo AirScan : le Plateau d'Abidjan et sa lagune dans une bulle d'air. */
 export function Logo({ taille = 34 }) {
@@ -27,7 +27,49 @@ export function Logo({ taille = 34 }) {
   );
 }
 
-export const ICONES_CAT ={ bon: Leaf, moyen: CloudSun, degrade: CloudFog, mauvais: TriangleAlert, tres_mauvais: OctagonAlert };
+/** Échelle simple à 5 crans. */
+export function Niveau({ code, sombre = false }) {
+  const n = CATEGORIES[code]?.niveau ?? 0;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: 4, flex: 1, maxWidth: 200, alignItems: "center" }}>
+        {Object.values(CATEGORIES).map((c) => (
+          <View key={c.niveau} style={{ flex: 1, height: c.niveau === n ? 12 : 8, borderRadius: 6,
+            backgroundColor: c.niveau <= n ? c.couleur : sombre ? "rgba(255,255,255,0.15)" : C.grille }} />
+        ))}
+      </View>
+      <Text style={{ fontFamily: F.corpsGras, fontSize: 13, color: sombre ? C.surNuitDoux : C.doux }}>{n} sur 5</Text>
+    </View>
+  );
+}
+
+const ICONES_CONSEIL = { sport: Bike, enfants: Baby, fenetres: AppWindow, masque: Shield };
+const ETATS = { oui: { I: Check, c: "#10b981" }, prudence: { I: TriangleAlert, c: "#f59e0b" }, non: { I: X, c: "#ef4444" } };
+
+/** Quatre conseils du quotidien. */
+export function Conseils({ code }) {
+  const liste = CONSEILS[code];
+  if (!liste) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      {Object.entries(liste).map(([k, [etat, titre, detail]]) => {
+        const I = ICONES_CONSEIL[k], E = ETATS[etat];
+        return (
+          <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.surface2 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" }}><I size={20} color={C.encre} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.corpsGras, fontSize: 15, color: C.encre }}>{titre}</Text>
+              <Text style={{ fontFamily: F.corps, fontSize: 13.5, color: C.doux }}>{detail}</Text>
+            </View>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: E.c, alignItems: "center", justifyContent: "center" }}><E.I size={15} color="#fff" strokeWidth={3} /></View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export const ICONES_CAT = { bon: Leaf, moyen: CloudSun, degrade: CloudFog, mauvais: TriangleAlert, tres_mauvais: OctagonAlert };
 
 export function useDonnees(chemin, intervalle = 0) {
   const [etat, setEtat] = useState({ donnees: null, erreur: null, chargement: true, horsLigne: false, recu: null });

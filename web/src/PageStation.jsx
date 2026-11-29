@@ -1,17 +1,19 @@
-import { ArrowLeft, Download, Droplets, Factory, HeartPulse, Sparkles, Thermometer, Users, Wind } from "lucide-react";
+import { ArrowLeft, Download, Droplets, Factory, HeartPulse, Sparkles, Thermometer, Wind } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Link, useParams } from "react-router-dom";
 import { fmt, fmtDate, fmtHeure, fmtJour, urlExport, useApi } from "./api";
-import { BadgeCategorie, BoutonFleche, Etat, JaugeAqi, Segments, TooltipGraph } from "./composants";
-import { AXE, CATEGORIES, POLLUANTS, couleurPm25 } from "./theme";
+import { Conseils, Details, Etat, Niveau, Segments, TooltipGraph } from "./composants";
+import { AXE, CATEGORIES, POLLUANTS, couleurPm25, evolution, phrasePic } from "./theme";
 
 const PERIODES = { "24h": [1, "heure", "24 heures"], "7j": [7, "heure", "7 jours"], "30j": [30, "jour", "30 jours"], "1an": [365, "mois", "1 an"] };
+const QUAND = { 1: "Dans une heure", 6: "Dans 6 heures", 24: "Demain à la même heure" };
 
 export default function PageStation() {
   const { id } = useParams();
   const [periode, setPeriode] = useState("7j");
   const station = useApi(`/stations/${id}`, { intervalle: 5000 });
+  const prev = useApi(`/previsions?station_id=${id}`, { intervalle: 10000 });
   const fin = station.donnees?.derniere_mesure?.horodatage;
   const [jours, pas] = PERIODES[periode];
   const chemin = useMemo(() => {
@@ -22,7 +24,8 @@ export default function PageStation() {
   const hist = useApi(chemin, { actif: !!chemin });
   const s = station.donnees;
   const m = s?.derniere_mesure;
-  const cat = m?.categorie;
+  const code = m?.categorie?.code;
+  const cat = CATEGORIES[code];
   const fmtX = pas === "heure" ? (jours === 1 ? fmtHeure : fmtJour) : pas === "jour" ? fmtJour : (t) => fmtDate(t, { month: "short", year: "2-digit", timeZone: "UTC" });
 
   const mesures = m ? [
@@ -39,77 +42,96 @@ export default function PageStation() {
         <>
           <Link to="/" className="fil"><ArrowLeft size={16} /> Accueil</Link>
 
-          <header className="bandeau station-tete">
-            <div>
-              <p className="surtitre">{s.commune} · mis à jour le {fmtDate(m?.horodatage)}</p>
-              <h1>{s.nom}</h1>
-              <BadgeCategorie code={cat?.code} taille="lg" />
-              {cat && (
-                <div className="conseils">
-                  <div className="conseil"><span className="pastille-icone"><Users size={18} /></span>
-                    <div><b>Pour tout le monde</b>{cat.recommandations.general}</div></div>
-                  <div className="conseil"><span className="pastille-icone"><HeartPulse size={18} /></span>
-                    <div><b>Enfants, asthmatiques, personnes âgées</b>{cat.recommandations.sensibles}</div></div>
-                </div>
-              )}
+          <header className="bandeau quartier-tete">
+            <div className="quartier-texte">
+              <p className="surtitre">{s.nom} · {fmtDate(m?.horodatage, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}</p>
+              <h1 style={{ color: cat?.couleur }}>{cat?.phrase}</h1>
+              <Niveau code={code} sombre />
+              <p className="bandeau-description">{cat?.resume}</p>
             </div>
-            <JaugeAqi indice={m?.indice} taille={240} sombre legende={CATEGORIES[cat?.code]?.libelle ?? "indice"} />
           </header>
 
-          <section className="mesures">
-            {mesures.map(({ nom, v, u, guide, max, icone: I, coul }) => (
-              <div key={nom} className="mesure">
-                <span className="mesure-nom"><I size={16} /> {nom}</span>
-                <span className="mesure-valeur">{fmt(v)}<small>{u}</small></span>
-                {guide ? (
-                  <>
-                    <div className="mesure-barre"><i style={{ width: `${Math.min((v / max) * 100, 100)}%`, background: coul }} /></div>
-                    <span className="mesure-aide">{v > guide ? `Au-dessus du repère OMS (${guide})` : `Sous le repère OMS (${guide})`}</span>
-                  </>
-                ) : <span className="mesure-aide">Météo</span>}
-              </div>
-            ))}
-          </section>
-
           <section className="bloc">
-            <div className="bloc-tete">
-              <div>
-                <h3>Évolution</h3>
-                <p>En microgrammes par m³ d'air. Ligne verte : repère de l'OMS pour les particules fines.</p>
+            <div className="bloc-tete"><div><h3>Que faire aujourd'hui ?</h3><p>Des conseils simples selon la qualité de l'air.</p></div></div>
+            <Conseils code={code} />
+            {cat && (
+              <div className="fragiles">
+                <HeartPulse size={20} />
+                <p><b>Enfants, asthmatiques, personnes âgées, femmes enceintes :</b> {m?.categorie?.recommandations?.sensibles}</p>
               </div>
-              <div className="actions">
-                <Segments label="Période" options={Object.entries(PERIODES).map(([k, p]) => [k, p[2]])} valeur={periode} onChange={setPeriode} />
-                <a className="bouton-secondaire" href={urlExport({ station_id: id })}><Download size={15} /> Télécharger</a>
-              </div>
-            </div>
-            <div className="legende-graph" style={{ marginBottom: 16 }}>
-              {Object.values(POLLUANTS).map((p) => <span key={p.nom}><i style={{ background: p.couleur }} />{p.nom}</span>)}
-            </div>
-            <Etat chargement={hist.chargement && !hist.donnees} erreur={hist.erreur}>
-              <ResponsiveContainer width="100%" height={340}>
-                <AreaChart data={hist.donnees?.series || []} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-                  <defs>
-                    {Object.entries(POLLUANTS).map(([k, p]) => (
-                      <linearGradient key={k} id={`g-${k}`} x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0" stopColor={p.couleur} stopOpacity={k === "pm25" ? 0.28 : 0.1} /><stop offset="1" stopColor={p.couleur} stopOpacity="0" />
-                      </linearGradient>
-                    ))}
-                  </defs>
-                  <CartesianGrid vertical={false} />
-                  <XAxis dataKey="t" tickFormatter={fmtX} minTickGap={56} {...AXE} />
-                  <YAxis {...AXE} width={44} />
-                  <Tooltip content={<TooltipGraph formatLabel={(t) => fmtDate(t)} />} cursor={{ stroke: "var(--pale)", strokeDasharray: "4 4" }} />
-                  <ReferenceLine y={15} stroke="#10b981" strokeDasharray="5 5" />
-                  {["pm10", "no2", "pm25"].map((k) => (
-                    <Area key={k} type="monotone" dataKey={k} name={POLLUANTS[k].nom} stroke={POLLUANTS[k].couleur} fill={`url(#g-${k})`}
-                      strokeWidth={k === "pm25" ? 2.6 : 1.6} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }} isAnimationActive={false} />
-                  ))}
-                </AreaChart>
-              </ResponsiveContainer>
-            </Etat>
+            )}
           </section>
 
-          <div><BoutonFleche to={`/previsions?station=${id}`} variante="nuit">Que va-t-il se passer ensuite ?</BoutonFleche></div>
+          {prev.donnees?.previsions?.length > 0 && (
+            <section className="bloc">
+              <div className="bloc-tete"><div><h3>Et ensuite ?</h3><p>Ce que notre modèle prévoit pour ce quartier.</p></div></div>
+              <div className="suite">
+                {prev.donnees.previsions.map((p) => {
+                  const c = p.categorie?.code;
+                  return (
+                    <div key={p.horizon_h} className="suite-cran" style={{ "--cat": CATEGORIES[c]?.couleur }}>
+                      <span>{QUAND[p.horizon_h]}</span>
+                      <b>{CATEGORIES[c]?.libelle}</b>
+                      <em>{evolution(code, c)}</em>
+                    </div>
+                  );
+                })}
+              </div>
+              {(() => {
+                const p6 = prev.donnees.previsions.find((p) => p.horizon_h === 6);
+                const phrase = p6 && phrasePic(p6.probabilite_pic, 6);
+                return phrase && <p className={`pic-phrase ${p6.pic_probable ? "pic-alerte" : ""}`}>{phrase}.</p>;
+              })()}
+            </section>
+          )}
+
+          <Details titre="Voir les chiffres et l'évolution">
+            <section className="mesures">
+              {mesures.map(({ nom, v, u, guide, max, icone: I, coul }) => (
+                <div key={nom} className="mesure">
+                  <span className="mesure-nom"><I size={16} /> {nom}</span>
+                  <span className="mesure-valeur">{fmt(v)}<small>{u}</small></span>
+                  {guide ? (
+                    <>
+                      <div className="mesure-barre"><i style={{ width: `${Math.min((v / max) * 100, 100)}%`, background: coul }} /></div>
+                      <span className="mesure-aide">{v > guide ? "Au-dessus" : "En dessous"} de la limite santé ({guide})</span>
+                    </>
+                  ) : <span className="mesure-aide">Météo</span>}
+                </div>
+              ))}
+            </section>
+            <div className="bloc">
+              <div className="bloc-tete">
+                <div><h3>Évolution</h3><p>En microgrammes par m³ d'air. Ligne verte : limite conseillée pour la santé.</p></div>
+                <div className="actions">
+                  <Segments label="Période" options={Object.entries(PERIODES).map(([k, p]) => [k, p[2]])} valeur={periode} onChange={setPeriode} />
+                  <a className="bouton-secondaire" href={urlExport({ station_id: id })}><Download size={15} /> Télécharger</a>
+                </div>
+              </div>
+              <Etat chargement={hist.chargement && !hist.donnees} erreur={hist.erreur}>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={hist.donnees?.series || []} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+                    <defs>
+                      {Object.entries(POLLUANTS).map(([k, p]) => (
+                        <linearGradient key={k} id={`g-${k}`} x1="0" x2="0" y1="0" y2="1">
+                          <stop offset="0" stopColor={p.couleur} stopOpacity={k === "pm25" ? 0.28 : 0.1} /><stop offset="1" stopColor={p.couleur} stopOpacity="0" />
+                        </linearGradient>
+                      ))}
+                    </defs>
+                    <CartesianGrid vertical={false} />
+                    <XAxis dataKey="t" tickFormatter={fmtX} minTickGap={56} {...AXE} />
+                    <YAxis {...AXE} width={44} />
+                    <Tooltip content={<TooltipGraph formatLabel={(t) => fmtDate(t)} />} />
+                    <ReferenceLine y={15} stroke="#10b981" strokeDasharray="5 5" />
+                    {["pm10", "no2", "pm25"].map((k) => (
+                      <Area key={k} type="monotone" dataKey={k} name={POLLUANTS[k].nom} stroke={POLLUANTS[k].couleur} fill={`url(#g-${k})`}
+                        strokeWidth={k === "pm25" ? 2.6 : 1.6} dot={false} isAnimationActive={false} />
+                    ))}
+                  </AreaChart>
+                </ResponsiveContainer>
+              </Etat>
+            </div>
+          </Details>
         </>
       )}
     </Etat>

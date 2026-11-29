@@ -39,7 +39,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#06121f"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "web": {
       "favicon": "./assets/favicon.png"

@@ -11,7 +11,7 @@ import PageTableauBord from "./PageTableauBord";
 const NAV = [
   { to: "/", label: "Accueil", icone: House, end: true },
   { to: "/previsions", label: "Prévisions", icone: Activity },
-  { to: "/tableau-de-bord", label: "Tendances", icone: BarChart3 },
+  { to: "/tableau-de-bord", label: "Bon à savoir", icone: BarChart3 },
 ];
 const NAV_ADMIN = { to: "/admin", label: "Admin", icone: ShieldCheck };
 
@@ -20,29 +20,52 @@ const acces = {
   ecrire: (v) => { try { v ? sessionStorage.setItem("airscan_acces", "1") : sessionStorage.removeItem("airscan_acces"); } catch { /* indisponible */ } },
 };
 
-/** Combinaison secrète : maintenir Ctrl, taper les lettres, relâcher Ctrl. Vérifiée par l'API. */
+/**
+ * Combinaison secrète de l'espace admin, vérifiée par l'API (la séquence n'est pas dans le code du site).
+ * - Mode 1 : maintenir Ctrl, taper les lettres, relâcher Ctrl. Les raccourcis du navigateur sont bloqués pendant la saisie.
+ * - Mode 2 (secours) : appuyer deux fois vite sur Ctrl, puis taper les lettres normalement (validation après une courte pause).
+ */
+const RACCOURCIS_LAISSES = new Set(["c", "v", "x", "a", "z", "y"]);
+const dansUnChamp = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable;
+
 function useCombinaisonAdmin(onOk) {
   useEffect(() => {
-    let tampon = "";
-    const bas = (e) => {
-      if (e.key === "Control") { tampon = ""; return; }
-      if (e.ctrlKey && /^[a-z]$/i.test(e.key)) {
-        tampon = (tampon + e.key.toLowerCase()).slice(-40);
-        if (tampon.length > 1) e.preventDefault();
-      }
-    };
-    const haut = async (e) => {
-      if (e.key !== "Control" || tampon.length < 3) return;
-      const sequence = tampon;
-      tampon = "";
+    let tampon = "", seule = false, dernierCtrl = 0, armeJusqua = 0, minuteur = null;
+    const verifier = async (sequence) => {
+      if (sequence.length < 3) return;
       try {
         const r = await api("/acces-admin", { methode: "POST", corps: { sequence } });
         if (r.acces) onOk();
       } catch { /* silencieux */ }
     };
+    const bas = (e) => {
+      if (dansUnChamp(e)) return;
+      if (e.key === "Control") { if (!e.repeat) { seule = true; tampon = ""; } return; }
+      seule = false;
+      const lettre = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null;
+      if (!lettre || e.altKey || e.metaKey) return;
+      if (e.ctrlKey) {                                   // mode 1
+        tampon = (tampon + lettre).slice(-40);
+        if (!RACCOURCIS_LAISSES.has(lettre)) { e.preventDefault(); e.stopPropagation(); }
+      } else if (Date.now() < armeJusqua) {              // mode 2
+        e.preventDefault();
+        tampon = (tampon + lettre).slice(-40);
+        clearTimeout(minuteur);
+        minuteur = setTimeout(() => { armeJusqua = 0; const s = tampon; tampon = ""; verifier(s); }, 900);
+      }
+    };
+    const haut = (e) => {
+      if (e.key !== "Control" || dansUnChamp(e)) return;
+      if (tampon.length >= 3 && !armeJusqua) { const s = tampon; tampon = ""; verifier(s); return; }
+      if (seule) {                                       // appui sur Ctrl seul
+        const maintenant = Date.now();
+        if (maintenant - dernierCtrl < 500) { armeJusqua = maintenant + 6000; tampon = ""; dernierCtrl = 0; }
+        else dernierCtrl = maintenant;
+      }
+    };
     window.addEventListener("keydown", bas, true);
     window.addEventListener("keyup", haut, true);
-    return () => { window.removeEventListener("keydown", bas, true); window.removeEventListener("keyup", haut, true); };
+    return () => { clearTimeout(minuteur); window.removeEventListener("keydown", bas, true); window.removeEventListener("keyup", haut, true); };
   }, [onOk]);
 }
 

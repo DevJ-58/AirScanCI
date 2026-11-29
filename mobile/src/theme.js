@@ -8,12 +8,37 @@ export const C = {
 };
 
 export const CATEGORIES = {
-  bon: { libelle: "Bon", phrase: "L'air est bon", couleur: "#10b981", texte: "#047857", fond: "#d1fae5" },
-  moyen: { libelle: "Correct", phrase: "L'air est correct", couleur: "#eab308", texte: "#854d0e", fond: "#fef3c7" },
-  degrade: { libelle: "Dégradé", phrase: "L'air est dégradé", couleur: "#f97316", texte: "#c2410c", fond: "#ffedd5" },
-  mauvais: { libelle: "Mauvais", phrase: "L'air est mauvais", couleur: "#ef4444", texte: "#b91c1c", fond: "#fee2e2" },
-  tres_mauvais: { libelle: "Très mauvais", phrase: "L'air est très mauvais", couleur: "#8b5cf6", texte: "#6d28d9", fond: "#ede9fe" },
+  bon: { niveau: 1, libelle: "Bon", phrase: "L'air est bon", resume: "Profitez-en, aucune précaution.", couleur: "#10b981", texte: "#047857", fond: "#d1fae5" },
+  moyen: { niveau: 2, libelle: "Correct", phrase: "L'air est correct", resume: "Vie normale. Les personnes fragiles restent attentives.", couleur: "#eab308", texte: "#854d0e", fond: "#fef3c7" },
+  degrade: { niveau: 3, libelle: "Peu sain", phrase: "L'air est peu sain", resume: "Réduisez les efforts dehors, surtout si vous êtes fragile.", couleur: "#f97316", texte: "#c2410c", fond: "#ffedd5" },
+  mauvais: { niveau: 4, libelle: "Mauvais", phrase: "L'air est mauvais", resume: "Évitez le sport dehors et protégez les enfants.", couleur: "#ef4444", texte: "#b91c1c", fond: "#fee2e2" },
+  tres_mauvais: { niveau: 5, libelle: "Très mauvais", phrase: "L'air est très mauvais", resume: "Restez à l'intérieur autant que possible.", couleur: "#8b5cf6", texte: "#6d28d9", fond: "#ede9fe" },
 };
+
+// Conseils concrets (oui / prudence / non) pour 4 situations du quotidien.
+export const CONSEILS = {
+  bon: { sport: ["oui", "Sport dehors", "allez-y"], enfants: ["oui", "Enfants dehors", "sans problème"], fenetres: ["oui", "Fenêtres", "aérez la maison"], masque: ["non", "Masque", "inutile"] },
+  moyen: { sport: ["oui", "Sport dehors", "oui"], enfants: ["oui", "Enfants dehors", "oui"], fenetres: ["oui", "Fenêtres", "vous pouvez aérer"], masque: ["non", "Masque", "pas nécessaire"] },
+  degrade: { sport: ["prudence", "Sport dehors", "sans forcer"], enfants: ["prudence", "Enfants dehors", "pas trop longtemps"], fenetres: ["prudence", "Fenêtres", "aérez tôt le matin"], masque: ["prudence", "Masque", "conseillé si fragile"] },
+  mauvais: { sport: ["non", "Sport dehors", "à éviter"], enfants: ["non", "Enfants", "plutôt à l'intérieur"], fenetres: ["non", "Fenêtres", "gardez-les fermées"], masque: ["oui", "Masque", "conseillé dehors"] },
+  tres_mauvais: { sport: ["non", "Sport dehors", "non"], enfants: ["non", "Enfants", "à l'intérieur"], fenetres: ["non", "Fenêtres", "fermées"], masque: ["oui", "Masque", "indispensable dehors"] },
+};
+
+export function evolution(codeActuel, codePrevu) {
+  const a = CATEGORIES[codeActuel]?.niveau, b = CATEGORIES[codePrevu]?.niveau;
+  if (!a || !b) return "";
+  return b === a ? "Pas de changement" : b < a ? "Ça s'améliore" : "Ça se dégrade";
+}
+
+export function phrasePic(p, h) {
+  if (p == null) return null;
+  if (p >= 0.7) return `Pic de pollution attendu dans les ${h} prochaines heures`;
+  if (p >= 0.3) return `Pic de pollution possible dans les ${h} prochaines heures`;
+  return `Pas de pic de pollution prévu dans les ${h} prochaines heures`;
+}
+
+export const codePm25 = (v) => (v <= 15 ? "bon" : v <= 35 ? "moyen" : v <= 55 ? "degrade" : v <= 75 ? "mauvais" : "tres_mauvais");
+export const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
 export const codeIndice = (i) => (i == null ? null : i <= 50 ? "bon" : i <= 100 ? "moyen" : i <= 150 ? "degrade" : i <= 200 ? "mauvais" : "tres_mauvais");
 export const couleurIndice = (i) => (i == null ? "#94a3b8" : CATEGORIES[codeIndice(i)].couleur);

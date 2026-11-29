@@ -32,8 +32,21 @@ export async function envoyer(chemin, corps) {
   return r.json();
 }
 
-export const COULEURS = { bon: "#2e9d4f", moyen: "#d9a400", degrade: "#ef7d22", mauvais: "#d63a3a", tres_mauvais: "#7b3fa0" };
-export const LIBELLES = { bon: "Bon", moyen: "Moyen", degrade: "Dégradé", mauvais: "Mauvais", tres_mauvais: "Très mauvais" };
+/** Appel authentifié pour l'espace admin (jeton JWT). Corps JSON ou FormData. */
+export async function appelAdmin(chemin, { methode = "GET", corps, jeton } = {}) {
+  const headers = { Authorization: `Bearer ${jeton}` };
+  if (corps && !(corps instanceof FormData)) headers["Content-Type"] = "application/json";
+  const r = await fetch(P + chemin, { method: methode, headers, body: corps instanceof FormData ? corps : corps ? JSON.stringify(corps) : undefined });
+  if (!r.ok) {
+    let msg = `Erreur ${r.status}`;
+    try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* vide */ }
+    const e = new Error(msg); e.status = r.status; throw e;
+  }
+  return r.json();
+}
+
+export const COULEURS = { bon: "#10b981", moyen: "#eab308", degrade: "#f97316", mauvais: "#ef4444", tres_mauvais: "#8b5cf6" };
+export const LIBELLES = { bon: "Bon", moyen: "Correct", degrade: "Peu sain", mauvais: "Mauvais", tres_mauvais: "Très mauvais" };
 export const ICONES = { bon: "😊", moyen: "🙂", degrade: "😐", mauvais: "😷", tres_mauvais: "⚠️" };
 
 const z = (iso) => new Date(iso + (iso?.endsWith("Z") ? "" : "Z"));
