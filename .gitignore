@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.local
+dev_j_api/dev_j_local.db*
+node_modules/
+dist/
+.expo/
+dev_j_mobile/android/
+dev_j_mobile/ios/
+*.apk
+.claude/settings.local.json

@@ -1,0 +1,300 @@
+{
+  "version": "v1.0-20261129",
+  "date": "2026-11-29T09:39:24",
+  "decoupage": {
+    "apprentissage": "2025-01-01 -> 2025-12-31",
+    "test": "2026-01-01 -> 2026-09-30"
+  },
+  "seuil_pic": 75.0,
+  "regression": {
+    "h1": {
+      "persistance": {
+        "mae": 8.552,
+        "rmse": 11.154,
+        "r2": 0.6333
+      },
+      "moyenne_saisonniere": {
+        "mae": 4.856,
+        "rmse": 6.093,
+        "r2": 0.8906
+      },
+      "ridge": {
+        "mae": 5.097,
+        "rmse": 6.413,
+        "r2": 0.8788
+      },
+      "foret_aleatoire": {
+        "mae": 4.842,
+        "rmse": 6.085,
+        "r2": 0.8909
+      },
+      "gradient_boosting": {
+        "mae": 4.844,
+        "rmse": 6.08,
+        "r2": 0.891,
+        "hyperparametres": {
+          "learning_rate": 0.1,
+          "max_leaf_nodes": 31
+        }
+      }
+    },
+    "h6": {
+      "persistance": {
+        "mae": 12.892,
+        "rmse": 15.838,
+        "r2": 0.2603
+      },
+      "moyenne_saisonniere": {
+        "mae": 4.855,
+        "rmse": 6.092,
+        "r2": 0.8906
+      },
+      "ridge": {
+        "mae": 5.138,
+        "rmse": 6.473,
+        "r2": 0.8765
+      },
+      "foret_aleatoire": {
+        "mae": 4.842,
+        "rmse": 6.088,
+        "r2": 0.8907
+      },
+      "gradient_boosting": {
+        "mae": 4.845,
+        "rmse": 6.092,
+        "r2": 0.8906,
+        "hyperparametres": {
+          "learning_rate": 0.05,
+          "max_leaf_nodes": 63
+        }
+      }
+    },
+    "h24": {
+      "persistance": {
+        "mae": 6.832,
+        "rmse": 8.672,
+        "r2": 0.7772
+      },
+      "moyenne_saisonniere": {
+        "mae": 4.856,
+        "rmse": 6.091,
+        "r2": 0.8901
+      },
+      "ridge": {
+        "mae": 5.136,
+        "rmse": 6.485,
+        "r2": 0.8754
+      },
+      "foret_aleatoire": {
+        "mae": 4.859,
+        "rmse": 6.116,
+        "r2": 0.8892
+      },
+      "gradient_boosting": {
+        "mae": 4.847,
+        "rmse": 6.088,
+        "r2": 0.8902,
+        "hyperparametres": {
+          "learning_rate": 0.1,
+          "max_leaf_nodes": 31
+        }
+      }
+    }
+  },
+  "classification": {
+    "h6": {
+      "classifieur_dedie": {
+        "seuil_decision": 0.95,
+        "precision": 0.9573,
+        "rappel": 0.7752,
+        "f1": 0.8567,
+        "auc_pr": 0.9664,
+        "matrice": {
+          "vn": 23193,
+          "fp": 100,
+          "fn": 650,
+          "vp": 2241
+        },
+        "prevalence": 0.1104
+      },
+      "seuil_sur_regression": {
+        "seuil_decision": 0.5,
+        "precision": 0.9492,
+        "rappel": 0.3878,
+        "f1": 0.5506,
+        "auc_pr": 0.8423,
+        "matrice": {
+          "vn": 23233,
+          "fp": 60,
+          "fn": 1770,
+          "vp": 1121
+        },
+        "prevalence": 0.1104
+      },
+      "persistance": {
+        "seuil_decision": 0.5,
+        "precision": 0.6445,
+        "rappel": 0.9644,
+        "f1": 0.7726,
+        "auc_pr": 0.6254,
+        "matrice": {
+          "vn": 21755,
+          "fp": 1538,
+          "fn": 103,
+          "vp": 2788
+        },
+        "prevalence": 0.1104
+      }
+    },
+    "h24": {
+      "classifieur_dedie": {
+        "seuil_decision": 0.05,
+        "precision": 0.8916,
+        "rappel": 0.9703,
+        "f1": 0.9293,
+        "auc_pr": 0.9809,
+        "matrice": {
+          "vn": 21337,
+          "fp": 504,
+          "fn": 127,
+          "vp": 4144
+        },
+        "prevalence": 0.1636
+      },
+      "seuil_sur_regression": {
+        "seuil_decision": 0.5,
+        "precision": 1.0,
+        "rappel": 0.281,
+        "f1": 0.4387,
+        "auc_pr": 0.8455,
+        "matrice": {
+          "vn": 21841,
+          "fp": 0,
+          "fn": 3071,
+          "vp": 1200
+        },
+        "prevalence": 0.1636
+      },
+      "persistance": {
+        "seuil_decision": 0.5,
+        "precision": 0.914,
+        "rappel": 0.9258,
+        "f1": 0.9199,
+        "auc_pr": 0.8583,
+        "matrice": {
+          "vn": 21469,
+          "fp": 372,
+          "fn": 317,
+          "vp": 3954
+        },
+        "prevalence": 0.1636
+      }
+    }
+  },
+  "par_station": {
+    "h1": {
+      "Plateau": {
+        "mae": 4.815,
+        "rmse": 6.016,
+        "r2": 0.8359
+      },
+      "Cocody Riviera": {
+        "mae": 4.802,
+        "rmse": 6.01,
+        "r2": 0.6754
+      },
+      "Koumassi": {
+        "mae": 4.882,
+        "rmse": 6.161,
+        "r2": 0.8526
+      },
+      "Yopougon zone industrielle": {
+        "mae": 4.875,
+        "rmse": 6.133,
+        "r2": 0.9005
+      }
+    },
+    "h6": {
+      "Plateau": {
+        "mae": 4.82,
+        "rmse": 6.02,
+        "r2": 0.8357
+      },
+      "Cocody Riviera": {
+        "mae": 4.798,
+        "rmse": 6.02,
+        "r2": 0.6741
+      },
+      "Koumassi": {
+        "mae": 4.887,
+        "rmse": 6.177,
+        "r2": 0.8517
+      },
+      "Yopougon zone industrielle": {
+        "mae": 4.874,
+        "rmse": 6.148,
+        "r2": 0.8999
+      }
+    },
+    "h24": {
+      "Plateau": {
+        "mae": 4.821,
+        "rmse": 6.024,
+        "r2": 0.8346
+      },
+      "Cocody Riviera": {
+        "mae": 4.784,
+        "rmse": 5.996,
+        "r2": 0.6757
+      },
+      "Koumassi": {
+        "mae": 4.881,
+        "rmse": 6.146,
+        "r2": 0.8525
+      },
+      "Yopougon zone industrielle": {
+        "mae": 4.903,
+        "rmse": 6.185,
+        "r2": 0.8981
+      }
+    }
+  },
+  "importance": {
+    "h1": {
+      "pm25_cible_m24": 0.7397,
+      "pm25_m24": 0.147,
+      "cible_pointe": 0.0598,
+      "cible_harmattan": 0.0126,
+      "pm25_max24": 0.0055,
+      "st_Koumassi": 0.0033,
+      "st_Plateau": 0.0028,
+      "pm25_l24": 0.0022,
+      "pm25_m6": 0.002,
+      "pm25_l6": 0.002
+    },
+    "h6": {
+      "pm25_cible_m24": 0.7409,
+      "pm25_m24": 0.1434,
+      "cible_pointe": 0.0597,
+      "cible_harmattan": 0.0129,
+      "pm25_max24": 0.0069,
+      "st_Koumassi": 0.003,
+      "st_Plateau": 0.0027,
+      "pm25_m6": 0.0025,
+      "pm25_l24": 0.0025,
+      "pm25_m3": 0.0021
+    },
+    "h24": {
+      "pm25_cible_m24": 0.3551,
+      "pm25_l0": 0.3474,
+      "pm25_m24": 0.1294,
+      "pm25_l24": 0.0461,
+      "pointe": 0.0287,
+      "cible_pointe": 0.026,
+      "pm25_m3": 0.0143,
+      "cible_harmattan": 0.0127,
+      "no2_l0": 0.0038,
+      "st_Koumassi": 0.0028
+    }
+  }
+}

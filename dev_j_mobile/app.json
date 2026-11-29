@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "AirScan CI",
+    "slug": "dev-j-airscan-ci",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#eef7fd",
+    "splash": {
+      "backgroundColor": "#0284c7",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ci.airscan.devj"
+    },
+    "android": {
+      "package": "ci.airscan.devj",
+      "adaptiveIcon": {
+        "backgroundColor": "#0284c7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#0284c7"
+        }
+      ],
+      "expo-font",
+      "expo-splash-screen"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

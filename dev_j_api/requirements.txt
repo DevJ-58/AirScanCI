@@ -1,0 +1,15 @@
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+python-jose[cryptography]==3.5.0
+bcrypt==5.0.0
+python-multipart==0.0.34
+python-dotenv==1.2.4
+pandas==3.1.1
+numpy==2.5.5
+# même version que l'entraînement : le modèle joblib en dépend
+scikit-learn==1.9.1
+joblib==1.6.0
+httpx==0.29.0
+pytest
