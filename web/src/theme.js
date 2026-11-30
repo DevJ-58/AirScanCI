@@ -55,7 +55,9 @@ export const PALETTE_STATIONS = ["#0284c7", "#f59e0b", "#10b981", "#8b5cf6", "#e
 
 export const AXE = { stroke: "var(--pale)", fontSize: 12, tickLine: false, axisLine: false };
 
-export const PHOTO_HERO = "https://commons.wikimedia.org/wiki/Special:FilePath/Le_Plateau_depuis_le_Pont_ADO_%E2%80%93_Abidjan.jpg?width=2400";
+// Image de l'accueil : fichier du projet (public/hero-pollution.jpg), avec la photo du Plateau en secours.
+export const PHOTO_HERO = "/hero-pollution.jpg";
+export const PHOTO_SECOURS = "https://commons.wikimedia.org/wiki/Special:FilePath/Le_Plateau_depuis_le_Pont_ADO_%E2%80%93_Abidjan.jpg?width=1400";
 
 export const court = (n) => n?.replace(" zone industrielle", " ZI");
 export const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

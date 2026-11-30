@@ -7,6 +7,7 @@ import PageAdmin from "./PageAdmin";
 import PagePrevisions from "./PagePrevisions";
 import PageStation from "./PageStation";
 import PageTableauBord from "./PageTableauBord";
+import { useRevele } from "./ambiance";
 
 const NAV = [
   { to: "/", label: "Accueil", icone: House, end: true },
@@ -105,6 +106,7 @@ export default function App() {
   const ouvrirAdmin = useCallback(() => { acces.ecrire(true); setAdmin(true); naviguer("/admin"); }, [naviguer]);
   useCombinaisonAdmin(ouvrirAdmin);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
+  useRevele(pathname);
   const quitterAdmin = () => { acces.ecrire(false); setAdmin(false); naviguer("/"); };
   const enLigne = !!etat.donnees && !etat.erreur;
   const nav = admin ? [...NAV, NAV_ADMIN] : NAV;

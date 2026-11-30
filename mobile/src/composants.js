@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { AppWindow, Baby, Bike, Check, CloudFog, CloudSun, Leaf, OctagonAlert, Shield, TriangleAlert, WifiOff, X } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Stop, LinearGradient as SvgGradient, Text as SvgText } from "react-native-svg";
 import { fmtDate, obtenir } from "./api";
 import { C, CATEGORIES, CONSEILS, F, couleurIndice, ombre } from "./theme";
@@ -24,6 +24,30 @@ export function Logo({ taille = 34 }) {
         <Path d="M8.5 21.5c3.8-3.4 8 1.6 12.3-0.9" stroke="#ffffff" strokeWidth={2.6} fill="none" strokeLinecap="round" />
       </G>
     </Svg>
+  );
+}
+
+/** Disque plein de la couleur de l'air, avec une onde en simple trait qui s'élargit. */
+export function Orbe({ code, taille = 112 }) {
+  const c = CATEGORIES[code];
+  const onde = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const boucle = Animated.loop(Animated.timing(onde, { toValue: 1, duration: 2600, easing: Easing.out(Easing.cubic), useNativeDriver: true }));
+    boucle.start();
+    return () => boucle.stop();
+  }, [onde]);
+  if (!c) return null;
+  const encre = c.niveau >= 4 ? "#ffffff" : "#0a0a0a";
+  const d = taille * 0.82;
+  return (
+    <View style={{ width: taille, height: taille, alignItems: "center", justifyContent: "center" }} accessibilityLabel={`${c.phrase}, niveau ${c.niveau} sur 5`}>
+      <Animated.View style={{ position: "absolute", width: d, height: d, borderRadius: d / 2, borderWidth: 2, borderColor: c.couleur,
+        opacity: onde.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: onde.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] }) }] }} />
+      <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: c.couleur, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontFamily: F.titreFort, fontSize: d * 0.38, lineHeight: d * 0.42, color: encre, letterSpacing: -1.5 }}>{c.niveau}</Text>
+        <Text style={{ fontFamily: F.corpsGras, fontSize: 11, color: encre }}>sur 5</Text>
+      </View>
+    </View>
   );
 }
 
@@ -255,7 +279,7 @@ export const s = StyleSheet.create({
   surtitre: { fontFamily: F.corpsGras, fontSize: 11.5, letterSpacing: 1.6, color: C.vifFonce, textTransform: "uppercase", marginBottom: 8 },
   h1: { fontFamily: F.titreFort, fontSize: 32, color: C.encre, letterSpacing: -1.4, lineHeight: 34 },
   h2: { fontFamily: F.titreMi, fontSize: 17, color: C.encre, letterSpacing: -0.3 },
-  carte: { backgroundColor: C.surface, borderRadius: 26, padding: 20, gap: 12, overflow: "hidden", ...ombre },
+  carte: { backgroundColor: C.surface, borderRadius: 28, padding: 20, gap: 12, overflow: "hidden", borderWidth: 1.5, borderColor: C.bord },
   accent: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   badge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, paddingVertical: 4, paddingHorizontal: 10 },
   doux: { color: C.doux, fontSize: 14, fontFamily: F.corps, lineHeight: 20 },

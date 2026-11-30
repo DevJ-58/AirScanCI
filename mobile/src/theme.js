@@ -1,9 +1,9 @@
 // Système visuel mobile, aligné sur le web : nuit profonde + un seul bleu ciel vif + vraie photo.
 export const C = {
-  nuit: "#06121f", nuit2: "#0b1d30", vif: "#4cc9ff", vifFonce: "#0284c7", vifDoux: "#e3f5ff",
+  nuit: "#0a0a0a", nuit2: "#0b1d30", vif: "#4cc9ff", vifFonce: "#0284c7", vifDoux: "#e3f5ff",
   ciel50: "#f0f9ff", ciel100: "#e0f2fe", ciel400: "#38bdf8", ciel500: "#0ea5e9", ciel600: "#0284c7", ciel700: "#0369a1",
-  fond: "#f3f7fa", surface: "#ffffff", surface2: "#f6f9fc", bord: "#e6edf3", bordFort: "#d5e0ea",
-  encre: "#0a1b2c", texte: "#2a3d52", doux: "#5b7086", pale: "#8ea1b4", grille: "#eef2f6",
+  fond: "#ffffff", surface: "#ffffff", surface2: "#f4f4f2", bord: "#e7e7e4", bordFort: "#d5e0ea",
+  encre: "#0a0a0a", texte: "#27272a", doux: "#57575e", pale: "#8ea1b4", grille: "#f0f0ee",
   surNuit: "#eaf6ff", surNuitDoux: "rgba(234,246,255,0.66)", danger: "#dc2626", violet: "#8b5cf6",
 };
 

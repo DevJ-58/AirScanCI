@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { Link, useParams } from "react-router-dom";
 import { fmt, fmtDate, fmtHeure, fmtJour, urlExport, useApi } from "./api";
 import { Conseils, Details, Etat, Niveau, Segments, TooltipGraph } from "./composants";
+import { encreSur } from "./ambiance";
 import { AXE, CATEGORIES, POLLUANTS, couleurPm25, evolution, phrasePic } from "./theme";
 
 const PERIODES = { "24h": [1, "heure", "24 heures"], "7j": [7, "heure", "7 jours"], "30j": [30, "jour", "30 jours"], "1an": [365, "mois", "1 an"] };
@@ -42,10 +43,10 @@ export default function PageStation() {
         <>
           <Link to="/" className="fil"><ArrowLeft size={16} /> Accueil</Link>
 
-          <header className="bandeau quartier-tete">
+          <header className="bandeau quartier-tete" style={{ "--cat": cat?.couleur, "--encre-cat": encreSur(code) }}>
             <div className="quartier-texte">
               <p className="surtitre">{s.nom} · {fmtDate(m?.horodatage, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })}</p>
-              <h1 style={{ color: cat?.couleur }}>{cat?.phrase}</h1>
+              <h1>{cat?.phrase}</h1>
               <Niveau code={code} sombre />
               <p className="bandeau-description">{cat?.resume}</p>
             </div>

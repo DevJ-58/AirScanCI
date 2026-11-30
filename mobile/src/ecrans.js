@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ImageBackground, Pressable, Switch, Text, useWindowDimensions, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { fmtDate, fmtHeure } from "./api";
-import { Badge, Carte, Conseils, Ecran, ICONES_CAT, Logo, Niveau, Puces, TitreSection, s, useDonnees } from "./composants";
+import { Badge, Carte, Conseils, Ecran, ICONES_CAT, Logo, Niveau, Orbe, Puces, TitreSection, s, useDonnees } from "./composants";
 import { usePrefs } from "./contexte";
 import { C, CATEGORIES, F, MOIS, PHOTO_HERO, codePm25, couleurIndice, evolution, phrasePic } from "./theme";
 
@@ -75,8 +75,13 @@ export function EcranAccueil({ navigation }) {
               <Text style={[s.surtitre, { marginBottom: 0 }]}>{prefs.favori ? "Ma station" : "Le quartier le plus touché"}</Text>
               {prefs.favori ? <Star size={18} color="#f59e0b" fill="#f59e0b" /> : null}
             </View>
-            <Text style={{ fontFamily: F.titre, fontSize: 18, color: C.doux }}>{fav.nom}</Text>
-            <Text style={{ fontFamily: F.titreFort, fontSize: 30, lineHeight: 33, letterSpacing: -1, color: cat?.couleur }}>{cat?.phrase}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={{ fontFamily: F.titre, fontSize: 18, color: C.doux }}>{fav.nom}</Text>
+                <Text style={{ fontFamily: F.titreFort, fontSize: 30, lineHeight: 33, letterSpacing: -1, color: C.encre }}>{cat?.phrase}</Text>
+              </View>
+              <Orbe code={code} taille={112} />
+            </View>
             <Niveau code={code} />
             <Text style={s.doux}>{cat?.resume}</Text>
           </Carte>
