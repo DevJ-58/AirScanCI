@@ -7,6 +7,7 @@ import { WebView } from "react-native-webview";
 import { fmtDate, fmtHeure } from "./api";
 import { Badge, Carte, Conseils, Ecran, ICONES_CAT, Logo, Niveau, Orbe, Puces, TitreSection, s, useDonnees } from "./composants";
 import { usePrefs } from "./contexte";
+import ZONES from "./zones.json";
 import { C, CATEGORIES, F, MOIS, PHOTO_HERO, codePm25, couleurIndice, evolution, phrasePic } from "./theme";
 
 const court = (n) => n?.replace(" zone industrielle", " ZI");
@@ -163,20 +164,28 @@ export function EcranCarte({ navigation }) {
   };
   const points = liste.filter((x) => x.latitude).map((x) => ({
     nom: court(x.nom), lat: x.latitude, lon: x.longitude, couleur: couleurIndice(x.derniere_mesure?.indice),
-    cat: CATEGORIES[x.derniere_mesure?.categorie?.code]?.phrase ?? "",
+    cat: CATEGORIES[x.derniere_mesure?.categorie?.code]?.phrase ?? "", libelle: CATEGORIES[x.derniere_mesure?.categorie?.code]?.libelle ?? "",
+    zone: ZONES[x.commune] || null,
   }));
+  // Chaque quartier est colorié tout entier (contours réels des communes), comme une carte d'intensité de séisme.
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>html,body,#m{height:100%;margin:0;font-family:-apple-system,Roboto,sans-serif;background:#e0f2fe}
-.leaflet-tile-pane{filter:grayscale(1) sepia(.35) hue-rotate(165deg) saturate(1.9) brightness(1.06) contrast(.88)}
-.n{background:#fff;border:0;border-radius:999px;box-shadow:0 4px 12px rgba(12,74,110,.18);color:#0b2540;font-weight:600;font-size:12px;padding:4px 10px}.n:before{display:none}
+<style>html,body,#m{height:100%;margin:0;font-family:-apple-system,Roboto,sans-serif;background:#f0f0ee}
+.leaflet-tile-pane{filter:grayscale(1) contrast(.9) brightness(1.06)}
+.z{animation:r 4s ease-in-out infinite}@keyframes r{50%{fill-opacity:.3}}
+.e{background:none;border:0}.e span{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;padding:6px 11px;border-radius:13px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
+.e b{font-size:12.5px;color:#0a0a0a}.e i{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:1px 8px;border-radius:99px}
 .leaflet-popup-content-wrapper{border-radius:14px}</style></head><body><div id="m"></div><script>
 var p=${JSON.stringify(points)};var m=L.map('m',{zoomControl:false,attributionControl:false});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);
-p.forEach(function(s){var c=L.circleMarker([s.lat,s.lon],{radius:16,color:'#fff',weight:4,fillColor:s.couleur,fillOpacity:1}).addTo(m);
-L.tooltip({permanent:true,direction:'bottom',offset:[0,18],className:'n'}).setLatLng([s.lat,s.lon]).setContent(s.nom).addTo(m);
-c.bindPopup('<b>'+s.nom+'</b><br>'+s.cat);});
-if(p.length)m.fitBounds(p.map(function(s){return[s.lat,s.lon]}),{padding:[60,60]});</script></body></html>`;
+var b=[];
+p.forEach(function(s){
+  var c;
+  if(s.zone){c=L.geoJSON(s.zone,{style:{color:s.couleur,weight:2.5,fillColor:s.couleur,fillOpacity:.42,className:'z'}}).addTo(m);b.push(c.getBounds());}
+  else{c=L.circleMarker([s.lat,s.lon],{radius:16,color:'#fff',weight:4,fillColor:s.couleur,fillOpacity:1}).addTo(m);b.push(L.latLngBounds([[s.lat,s.lon]]));}
+  L.marker([s.lat,s.lon],{interactive:false,icon:L.divIcon({className:'e',iconSize:[0,0],html:'<span><b>'+s.nom+'</b><i style="background:'+s.couleur+'">'+s.libelle+'</i></span>'})}).addTo(m);
+  c.bindPopup('<b>'+s.nom+'</b><br>'+s.cat);});
+if(b.length){var t=b[0];b.forEach(function(x){t.extend(x)});m.fitBounds(t,{padding:[16,16]});}</script></body></html>`;
   return (
     <View style={{ flex: 1, backgroundColor: C.fond }}>
       {points.length ? <WebView originWhitelist={["*"]} source={{ html }} style={{ flex: 1 }} /> : <Ecran etat={stations} />}

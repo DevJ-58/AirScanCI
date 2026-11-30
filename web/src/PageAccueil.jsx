@@ -1,12 +1,11 @@
-import L from "leaflet";
 import { ArrowUpRight, BellRing } from "lucide-react";
 import { useMemo } from "react";
-import { MapContainer, Marker, Popup, TileLayer, Tooltip } from "react-leaflet";
 import { Link } from "react-router-dom";
 import { fmtDate, fmtHeure, useApi } from "./api";
 import { Compteur, Defilant, Orbe, encreSur } from "./ambiance";
-import { BadgeCategorie, BoutonFleche, Conseils, Etat, IconeCategorie } from "./composants";
-import { CATEGORIES, CONSEILS, PHOTO_HERO, PHOTO_SECOURS, codeIndice, couleurIndice, court, evolution, phrasePic } from "./theme";
+import { CarteZones } from "./carteZones";
+import { BoutonFleche, Conseils, Etat, IconeCategorie } from "./composants";
+import { CATEGORIES, CONSEILS, PHOTO_HERO, PHOTO_SECOURS, codeIndice, evolution, phrasePic } from "./theme";
 
 /** Petite courbe des dernières 24 h, remplie d'un dégradé de la couleur du quartier. */
 function Courbe({ serie, couleur, id }) {
@@ -61,12 +60,6 @@ function CarteQuartier({ s, grande = false, rang }) {
     </Link>
   );
 }
-
-const icone = (couleur) => L.divIcon({
-  className: "repere-air",
-  html: `<span style="--c:${couleur}"><i></i><i></i><b></b></span>`,
-  iconSize: [56, 56], iconAnchor: [28, 28],
-});
 
 export default function PageAccueil() {
   const stations = useApi("/stations", { intervalle: 5000 });
@@ -190,33 +183,14 @@ export default function PageAccueil() {
           <div className="carte-texte" data-revele>
             <p className="surtitre">Carte</p>
             <h2>Où l'air est-il<br /><em>le plus pollué ?</em></h2>
-            <p className="texte-doux">Chaque point lumineux est un capteur. Sa couleur dit si l'air est bon ou non.</p>
+            <p className="texte-doux">Chaque quartier est coloré tout entier selon l'air qu'on y respire en ce moment. Touchez une zone pour savoir quoi faire.</p>
             <ul className="legende-simple">
               {Object.entries(CATEGORIES).map(([k, c]) => <li key={k} style={{ "--cat": c.couleur }}><i />{c.libelle}</li>)}
             </ul>
             <p className="note">Dernière mesure : {fmtDate(maj)}</p>
           </div>
           <div className="carte-cadre" data-revele>
-            <MapContainer bounds={liste.filter((s) => s.latitude).map((s) => [s.latitude, s.longitude])} boundsOptions={{ padding: [80, 80] }}
-              scrollWheelZoom={false} className="carte">
-              <TileLayer attribution="&copy; OpenStreetMap" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              {liste.filter((s) => s.latitude).map((s) => {
-                const c = s.derniere_mesure?.categorie?.code;
-                return (
-                  <Marker key={s.id} position={[s.latitude, s.longitude]} icon={icone(couleurIndice(s.derniere_mesure?.indice))}>
-                    <Tooltip permanent direction="bottom" offset={[0, 18]} className="etiquette-carte">{court(s.nom)}</Tooltip>
-                    <Popup>
-                      <div className="popup">
-                        <b>{s.nom}</b>
-                        <BadgeCategorie code={c} taille="sm" />
-                        <span>{CATEGORIES[c]?.resume}</span>
-                        <Link to={`/station/${s.id}`}>Que faire ? →</Link>
-                      </div>
-                    </Popup>
-                  </Marker>
-                );
-              })}
-            </MapContainer>
+            <CarteZones stations={liste} />
           </div>
         </section>
       </Etat>

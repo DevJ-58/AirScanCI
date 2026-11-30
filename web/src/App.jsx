@@ -1,13 +1,16 @@
-import { Activity, BarChart3, BellRing, House, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { Activity, BarChart3, House, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { api, fmtDate, jeton, useApi } from "./api";
+import { api, jeton } from "./api";
 import PageAccueil from "./PageAccueil";
 import PageAdmin from "./PageAdmin";
 import PagePrevisions from "./PagePrevisions";
 import PageStation from "./PageStation";
 import PageTableauBord from "./PageTableauBord";
-import { useRevele } from "./ambiance";
+import { useLenis, useRevele } from "./ambiance";
+import { Logo } from "./logo";
+
+export { Logo };
 
 const NAV = [
   { to: "/", label: "Accueil", icone: House, end: true },
@@ -70,60 +73,40 @@ function useCombinaisonAdmin(onOk) {
   }, [onOk]);
 }
 
-/** Logo AirScan : le Plateau d'Abidjan et sa lagune dans une bulle d'air. */
-export function Logo({ taille = 36 }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg className="logo" viewBox="0 0 64 64" width={taille} height={taille} aria-hidden="true">
-      <defs><clipPath id={id}><circle cx="32" cy="32" r="30" /></clipPath></defs>
-      <circle cx="32" cy="32" r="30" fill="#4cc9ff" />
-      <g clipPath={`url(#${id})`}>
-        <g fill="#06121f">
-          <rect x="15.5" y="27" width="7" height="21" rx="1" />
-          <rect x="24.5" y="14" width="8.5" height="34" rx="1" />
-          <rect x="28" y="8.5" width="1.6" height="6" />
-          <path d="M34.5 48 L41 26.5 L47.5 48 Z" />
-          <rect x="48.5" y="33" width="6" height="15" rx="1" />
-        </g>
-        <path d="M0 46.5c5-3 9 3 14 0s9-3 14 0 9 3 14 0 9-3 14 0 6 2 8 1V64H0Z" fill="#0284c7" />
-        <path d="M8.5 21.5c3.8-3.4 8 1.6 12.3-0.9" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
 function Introuvable() {
   return <div className="etat">Cette page n'existe pas. <NavLink to="/">Retour à l'accueil</NavLink></div>;
 }
 
 export default function App() {
-  const etat = useApi("/", { intervalle: 5000 });
-  const alertes = useApi("/alertes?actives=true", { intervalle: 8000 });
-  const nb = alertes.donnees?.length || 0;
+  const [defile, setDefile] = useState(false);
+  useEffect(() => {
+    const suivre = () => setDefile(window.scrollY > 40);
+    suivre();
+    window.addEventListener("scroll", suivre, { passive: true });
+    return () => window.removeEventListener("scroll", suivre);
+  }, []);
   const { pathname } = useLocation();
   const naviguer = useNavigate();
   const [admin, setAdmin] = useState(acces.lire);
   const ouvrirAdmin = useCallback(() => { acces.ecrire(true); setAdmin(true); naviguer("/admin"); }, [naviguer]);
   useCombinaisonAdmin(ouvrirAdmin);
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
+  useLenis(pathname);
   useRevele(pathname);
   const quitterAdmin = () => { acces.ecrire(false); setAdmin(false); naviguer("/"); };
-  const enLigne = !!etat.donnees && !etat.erreur;
   const nav = admin ? [...NAV, NAV_ADMIN] : NAV;
+
+  // L'espace admin est une application à part entière : plein écran, sans la navigation publique.
+  if (pathname === "/admin" && admin) return <PageAdmin onQuitter={quitterAdmin} />;
 
   return (
     <div className="app">
-      <header className="entete">
+      <header className={`entete ${defile ? "entete-defile" : ""}`}>
         <NavLink to="/" className="marque"><Logo /><span>AirScan</span></NavLink>
         <nav className="nav" aria-label="Navigation principale">
           {nav.map(({ to, label, icone: I, end }) => (
             <NavLink key={to} to={to} end={end}><I size={17} strokeWidth={2.2} /><span>{label}</span></NavLink>
           ))}
         </nav>
-        <span className={`live ${enLigne ? "" : "hors"}`} title={`Dernière mesure : ${fmtDate(etat.donnees?.horloge_simulee)}`}>
-          <i />{enLigne ? "En direct" : "Hors ligne"}
-          {nb > 0 && <b><BellRing size={13} /> {nb}</b>}
-        </span>
       </header>
 
       <main className={`contenu ${pathname === "/" ? "contenu-accueil" : ""}`} key={pathname}>

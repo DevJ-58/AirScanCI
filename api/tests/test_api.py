@@ -128,3 +128,17 @@ def test_appareil_et_alertes_mobile():
     r = c.post(P + "/appareils", json={"identifiant": "test-appareil-0001", "station_favorite_id": sid, "seuil_notification": "degrade"})
     assert r.status_code == 200
     assert c.get(P + "/appareils/test-appareil-0001/alertes").status_code == 200
+
+
+def test_simulation_pic_et_retour_au_calme():
+    h = jeton()
+    sid = c.get(P + "/stations").json()[0]["id"]
+    assert c.post(P + "/simulation/pic", json={"station_ids": [sid], "scenario": "tres_mauvais"}).status_code == 401
+    r = c.post(P + "/simulation/pic", json={"station_ids": [sid], "scenario": "tres_mauvais"}, headers=h)
+    assert r.status_code == 200, r.text
+    res = r.json()["resultats"][0]
+    assert res["statut"] in ("acceptee", "corrigee")
+    assert res["categorie"] == "tres_mauvais"
+    assert c.get(P + f"/stations/{sid}").json()["derniere_mesure"]["categorie"]["code"] == "tres_mauvais"
+    r = c.post(P + "/simulation/pic", json={"station_ids": [sid], "scenario": "calme"}, headers=h)
+    assert r.json()["resultats"][0]["categorie"] == "bon"

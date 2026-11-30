@@ -1,8 +1,29 @@
-// Mouvement discret : compteurs, apparitions au défilement, bandeau défilant et pastille d'air en aplat.
+// Mouvement : défilement fluide (Lenis), compteurs, apparitions au défilement, bandeau défilant et pastille d'air en aplat.
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "./theme";
 
 const calme = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Défilement fluide avec Lenis ; remonte en haut à chaque changement de page. */
+export function useLenis(cle) {
+  const lenis = useRef(null);
+  useEffect(() => {
+    if (calme()) return undefined;
+    const l = new Lenis({ autoRaf: true, lerp: 0.085, smoothWheel: true, wheelMultiplier: 1, anchors: { offset: -90 } });
+    lenis.current = l;
+    window.__lenis = l;
+    return () => { l.destroy(); lenis.current = null; window.__lenis = null; };
+  }, []);
+  useEffect(() => {
+    if (lenis.current) lenis.current.scrollTo(0, { immediate: true });
+    else window.scrollTo({ top: 0 });
+  }, [cle]);
+}
+
+/** Remonte en haut de page en douceur (Lenis si actif). */
+export const remonter = () => (window.__lenis ? window.__lenis.scrollTo(0, { duration: 0.9 }) : window.scrollTo({ top: 0, behavior: "smooth" }));
 
 /** Texte noir ou blanc selon la couleur de fond (lisibilité sur les aplats). */
 export const encreSur = (code) => ((CATEGORIES[code]?.niveau ?? 0) >= 4 ? "#ffffff" : "#0a0a0a");

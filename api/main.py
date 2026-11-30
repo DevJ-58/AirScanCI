@@ -644,3 +644,36 @@ def recalcul(session: SessionDep, _: str = Depends(admin_requis)):
         rafraichir_station(session, s, retro_h=48)
     _cache_stats.clear()
     return {"version_modele": version, "recalcule_le": iso(maintenant())}
+
+
+# ================================================================ simulation (démonstration)
+# Valeurs choisies pour tomber pile dans chaque niveau de la grille (vérifié avec calculer_indice).
+SCENARIOS_PIC = {
+    "calme": {"pm25": 13.0, "pm10": 25.0, "no2": 12.0, "temperature_c": 27.0, "vent_kmh": 12.0},
+    "peu_sain": {"pm25": 46.0, "pm10": 70.0, "no2": 30.0, "temperature_c": 29.0, "vent_kmh": 4.0},
+    "mauvais": {"pm25": 66.0, "pm10": 110.0, "no2": 45.0, "temperature_c": 30.0, "vent_kmh": 3.0},
+    "tres_mauvais": {"pm25": 96.0, "pm10": 150.0, "no2": 58.0, "temperature_c": 31.0, "vent_kmh": 2.5},
+}
+
+
+class SimulationIn(BaseModel):
+    station_ids: list[int] = Field(min_length=1, max_length=50)
+    scenario: Literal["calme", "peu_sain", "mauvais", "tres_mauvais"] = "tres_mauvais"
+
+
+@app.post(P + "/simulation/pic", tags=["Administration"])
+def simuler_pic(body: SimulationIn, session: SessionDep, _: str = Depends(admin_requis)):
+    """Provoque un pic (ou un retour au calme) sur une ou plusieurs stations, pour une démonstration.
+
+    Envoie, pour chaque station, une mesure une heure après la dernière mesure de la plateforme : elle suit
+    exactement le même chemin qu'une vraie mesure (nettoyage, indice, prévisions, alertes), comme `rejeu.py --pic`.
+    """
+    h = horloge(session) or datetime.now().replace(minute=0, second=0, microsecond=0)
+    t = h + timedelta(hours=1)
+    resultats = []
+    for sid in body.station_ids:
+        station_ou_404(session, sid)
+        r = ingerer_mesure(session, {"station_id": sid, "horodatage": t.isoformat(), **SCENARIOS_PIC[body.scenario]}, source="simulation")
+        resultats.append(r)
+    _cache_stats.clear()
+    return {"horodatage": iso(t), "scenario": body.scenario, "resultats": resultats}
