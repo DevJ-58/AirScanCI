@@ -50,7 +50,8 @@ export const POLLUANTS = {
   no2: { nom: "Gaz des moteurs", couleur: "#f59e0b" },
 };
 
-export const PHOTO_HERO = "https://commons.wikimedia.org/wiki/Special:FilePath/Le_Plateau_depuis_le_Pont_ADO_%E2%80%93_Abidjan.jpg?width=1200";
+// Image embarquée dans l'appli : elle s'affiche même sans réseau.
+export const PHOTO_HERO = require("../assets/hero.jpg");
 
 export const F = {
   titre: "Sora_700Bold", titreFort: "Sora_800ExtraBold", titreMi: "Sora_600SemiBold", corps: "Inter_400Regular", corpsMi: "Inter_500Medium", corpsGras: "Inter_600SemiBold",

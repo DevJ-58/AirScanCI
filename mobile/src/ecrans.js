@@ -42,8 +42,8 @@ export function EcranAccueil({ navigation }) {
   const pic = p6 && phrasePic(p6.probabilite_pic, 6);
 
   const hero = (
-    <ImageBackground source={{ uri: PHOTO_HERO }} style={{ minHeight: 470, justifyContent: "flex-end", backgroundColor: C.nuit }} resizeMode="cover">
-      <LinearGradient colors={["rgba(6,18,31,0.35)", "rgba(6,18,31,0.25)", "rgba(6,18,31,0.85)", C.nuit]} locations={[0, 0.3, 0.7, 1]} style={{ position: "absolute", inset: 0 }} />
+    <ImageBackground source={PHOTO_HERO} style={{ minHeight: 500, justifyContent: "flex-end", backgroundColor: C.nuit, overflow: "hidden" }} resizeMode="cover">
+      <LinearGradient colors={["rgba(6,18,31,0.45)", "rgba(6,18,31,0.05)", "rgba(6,18,31,0.7)", C.nuit]} locations={[0, 0.28, 0.66, 1]} style={{ position: "absolute", inset: 0 }} />
       <View style={{ position: "absolute", top: 44, left: 20, right: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Logo taille={36} />
@@ -71,7 +71,7 @@ export function EcranAccueil({ navigation }) {
     <Ecran etat={stations} onRefresh={stations.recharger} hero={hero}>
       {fav && (
         <>
-          <Carte style={{ marginTop: -36, gap: 12 }}>
+          <Carte style={{ marginTop: stations.horsLigne ? 0 : -36, gap: 12 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Text style={[s.surtitre, { marginBottom: 0 }]}>{prefs.favori ? "Ma station" : "Le quartier le plus touché"}</Text>
               {prefs.favori ? <Star size={18} color="#f59e0b" fill="#f59e0b" /> : null}

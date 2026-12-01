@@ -182,7 +182,7 @@ export default function PageAccueil() {
         <section className="section grille-carte">
           <div className="carte-texte" data-revele>
             <p className="surtitre">Carte</p>
-            <h2>Où l'air est-il<br /><em>le plus pollué ?</em></h2>
+            <h2>Où l'air est-il<br /><em>le plus pollué&nbsp;?</em></h2>
             <p className="texte-doux">Chaque quartier est coloré tout entier selon l'air qu'on y respire en ce moment. Touchez une zone pour savoir quoi faire.</p>
             <ul className="legende-simple">
               {Object.entries(CATEGORIES).map(([k, c]) => <li key={k} style={{ "--cat": c.couleur }}><i />{c.libelle}</li>)}

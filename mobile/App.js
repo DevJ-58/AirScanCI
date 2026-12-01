@@ -54,9 +54,16 @@ export default function App() {
               tabBarActiveTintColor: C.nuit, tabBarInactiveTintColor: C.surNuitDoux,
               tabBarStyle: { position: "absolute", bottom: Platform.OS === "ios" ? 26 : 16, marginHorizontal: 18, height: 64,
                 borderRadius: 32, backgroundColor: C.nuit, borderTopWidth: 0, paddingTop: 7, paddingBottom: 7, paddingHorizontal: 6, ...ombre, shadowOpacity: 0.3, elevation: 12 },
-              tabBarItemStyle: { borderRadius: 25, marginHorizontal: 2, height: 50 },
-              tabBarActiveBackgroundColor: C.vif,
-              tabBarIcon: ({ color, focused }) => { const I = ICONES[route.name]; return <I size={21} color={color} strokeWidth={focused ? 2.5 : 2} />; },
+              tabBarItemStyle: { height: 50, justifyContent: "center", alignItems: "center" },
+              // Onglet actif : une pastille arrondie bleu vif autour de l'icône (et non un bloc carré).
+              tabBarIcon: ({ color, focused }) => {
+                const I = ICONES[route.name];
+                return (
+                  <View style={{ width: 56, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: focused ? C.vif : "transparent" }}>
+                    <I size={21} color={focused ? C.nuit : color} strokeWidth={focused ? 2.5 : 2} />
+                  </View>
+                );
+              },
             };
           }}>
             <Onglets.Screen name="Accueil" component={EcranAccueil} />
@@ -65,7 +72,7 @@ export default function App() {
             <Onglets.Screen name="Bon à savoir" component={EcranBonASavoir} />
             <Onglets.Screen name="Alertes" component={EcranAlertes} />
             <Onglets.Screen name="Réglages" component={EcranParametres} options={CACHE} />
-            <Onglets.Screen name="Admin" component={EcranAdmin} options={CACHE} />
+            <Onglets.Screen name="Admin" component={EcranAdmin} options={{ ...CACHE, headerShown: false, tabBarStyle: { display: "none" } }} />
           </Onglets.Navigator>
         </NavigationContainer>
       </FournisseurPrefs>

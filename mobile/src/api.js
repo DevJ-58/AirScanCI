@@ -11,7 +11,7 @@ export async function obtenir(chemin) {
   const cle = `cache:${chemin}`;
   try {
     const ctrl = new AbortController();
-    const minuteur = setTimeout(() => ctrl.abort(), 12000);
+    const minuteur = setTimeout(() => ctrl.abort(), 30000);
     const r = await fetch(P + chemin, { signal: ctrl.signal });
     clearTimeout(minuteur);
     if (!r.ok) throw new Error(`Erreur ${r.status}`);
