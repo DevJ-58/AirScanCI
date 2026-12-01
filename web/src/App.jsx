@@ -1,7 +1,7 @@
 import { Activity, BarChart3, House, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { api, jeton } from "./api";
+import { api } from "./api";
 import PageAccueil from "./PageAccueil";
 import PageAdmin from "./PageAdmin";
 import PagePrevisions from "./PagePrevisions";
@@ -20,7 +20,8 @@ const NAV = [
 const NAV_ADMIN = { to: "/admin", label: "Admin", icone: ShieldCheck };
 
 const acces = {
-  lire: () => { try { return sessionStorage.getItem("airscan_acces") === "1" || !!jeton.lire(); } catch { return !!jeton.lire(); } },
+  // L'accès ne dépend que de la combinaison saisie dans cet onglet (plus du jeton de connexion gardé en mémoire).
+  lire: () => { try { return sessionStorage.getItem("airscan_acces") === "1"; } catch { return false; } },
   ecrire: (v) => { try { v ? sessionStorage.setItem("airscan_acces", "1") : sessionStorage.removeItem("airscan_acces"); } catch { /* indisponible */ } },
 };
 
@@ -93,6 +94,12 @@ export default function App() {
   useLenis(pathname);
   useRevele(pathname);
   const quitterAdmin = () => { acces.ecrire(false); setAdmin(false); naviguer("/"); };
+  // Quitter l'espace admin pour le site public le referme : il faudra ressaisir la combinaison pour y revenir.
+  const cheminPrecedent = useRef(pathname);
+  useEffect(() => {
+    if (cheminPrecedent.current === "/admin" && pathname !== "/admin") { acces.ecrire(false); setAdmin(false); }
+    cheminPrecedent.current = pathname;
+  }, [pathname]);
   const nav = admin ? [...NAV, NAV_ADMIN] : NAV;
 
   // L'espace admin est une application à part entière : plein écran, sans la navigation publique.

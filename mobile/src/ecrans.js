@@ -317,10 +317,11 @@ export function EcranPrevisions() {
 // ------------------------------------------------------------ Alertes
 export function EcranAlertes() {
   const { prefs } = usePrefs();
-  const a = useDonnees(prefs.favori ? `/alertes?station_id=${prefs.favori}&limite=50` : "/alertes?limite=50", 10000);
+  // Tous les quartiers, toujours : un pic provoqué sur un autre quartier que le favori doit apparaître.
+  const a = useDonnees("/alertes?limite=50", 8000);
   const actives = (a.donnees || []).filter((x) => x.active);
   return (
-    <Ecran etat={a} onRefresh={a.recharger} surtitre={prefs.favori ? "Mon quartier" : "Tous les quartiers"} titre="Alertes">
+    <Ecran etat={a} onRefresh={a.recharger} surtitre="Tous les quartiers" titre="Alertes">
       <Carte style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <View style={[s.tuileIcone, { backgroundColor: prefs.notifications ? C.ciel50 : "#f1f5f9" }]}>
           {prefs.notifications ? <BellRing size={17} color={C.ciel600} /> : <BellOff size={17} color={C.pale} />}

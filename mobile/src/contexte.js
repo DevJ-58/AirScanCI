@@ -12,7 +12,10 @@ Notifications.setNotificationHandler({
 const Ctx = createContext(null);
 export const usePrefs = () => useContext(Ctx);
 
-const genererId = () => "and-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+// Gravité de chaque niveau d'alerte (codes de catégorie de l'API).
+const RANG = { bon: 1, moyen: 2, degrade: 3, mauvais: 4, tres_mauvais: 5 };
+
+const genererId =() => "and-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 
 export function FournisseurPrefs({ children }) {
   const [prefs, setPrefs] = useState(null);
@@ -42,16 +45,20 @@ export function FournisseurPrefs({ children }) {
     }
   }, [prefs]);
 
-  // Interrogation périodique des alertes de la station favorite -> notification locale.
+  // Interrogation périodique des alertes de TOUS les quartiers -> notification locale au-dessus du seuil choisi.
+  // (Avant : seule la station favorite était suivie, et rien sans favori : un pic provoqué ailleurs passait inaperçu.)
   const verifier = useCallback(async () => {
-    if (!prefs?.favori || !prefs.notifications) return;
+    if (!prefs?.notifications) return;
     try {
-      const { donnees, horsLigne } = await obtenir(`/appareils/${prefs.identifiant}/alertes?apres_id=${dernierId.current}`);
+      const { donnees, horsLigne } = await obtenir("/alertes?limite=20");
       if (horsLigne || !donnees?.length) return;
-      const fraiches = donnees.filter((a) => a.id > dernierId.current);
+      const seuil = RANG[prefs.seuil] ?? 3;
+      const fraiches = donnees.filter((a) => a.id > dernierId.current && (a.type === "pic_prevu" || (RANG[a.niveau] ?? 0) >= seuil));
+      const plusRecent = Math.max(dernierId.current, ...donnees.map((a) => a.id));
+      if (!fraiches.length) { dernierId.current = plusRecent; AsyncStorage.setItem("dernier_alerte_id", String(plusRecent)).catch(() => {}); return; }
       if (!fraiches.length) return;
       const premiere = dernierId.current === 0;
-      dernierId.current = Math.max(...fraiches.map((a) => a.id));
+      dernierId.current = plusRecent;
       AsyncStorage.setItem("dernier_alerte_id", String(dernierId.current)).catch(() => {});
       setNouvelles((n) => [...fraiches, ...n].slice(0, 50));
       if (premiere) return; // pas de rafale de notifications au premier lancement
@@ -66,11 +73,13 @@ export function FournisseurPrefs({ children }) {
   }, [prefs]);
 
   useEffect(() => {
-    if (!prefs?.favori) return;
-    envoyer("/appareils", { identifiant: prefs.identifiant, station_favorite_id: prefs.favori, plateforme: Platform.OS,
-      notifications: prefs.notifications, seuil_notification: prefs.seuil }).catch(() => {});
+    if (!prefs) return;
+    if (prefs.favori) {
+      envoyer("/appareils", { identifiant: prefs.identifiant, station_favorite_id: prefs.favori, plateforme: Platform.OS,
+        notifications: prefs.notifications, seuil_notification: prefs.seuil }).catch(() => {});
+    }
     verifier();
-    const id = setInterval(verifier, 20000);
+    const id = setInterval(verifier, 8000);
     const sub = AppState.addEventListener("change", (s) => s === "active" && verifier());
     return () => { clearInterval(id); sub.remove(); };
   }, [prefs?.favori, prefs?.notifications, prefs?.seuil, verifier]);
